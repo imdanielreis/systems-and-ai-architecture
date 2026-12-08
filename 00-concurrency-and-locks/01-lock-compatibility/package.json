@@ -1,8 +1,10 @@
 {
   "name": "01-lock-compatibility",
   "version": "1.0.0",
+  "type": "module",
   "main": "index.js",
   "scripts": {
+    "dev": "node --env-file=../../.env.development index.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
