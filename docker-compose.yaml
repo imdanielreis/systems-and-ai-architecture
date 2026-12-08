@@ -1,15 +1,46 @@
-name: locks-and-contention
+name: architecture-labs
 
 services:
-  database:
-    container_name: "db.locks-and-contention-dev"
+  postgres:
+    container_name: "db.architecture-labs-postgres"
     image: "postgres:16.0-alpine3.18"
-    env_file: 
+    env_file:
       - .env.development
     ports:
-      - "5342:5342"
+      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  mysql:
+    container_name: "db.architecture-labs-mysql"
+    image: "mysql:8.4"
+    env_file:
+      - .env.development
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "mysqladmin",
+          "ping",
+          "-h",
+          "localhost",
+          "-u",
+          "root",
+          "-p$${MYSQL_ROOT_PASSWORD}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
 volumes:
   postgres_data:
+  mysql_data:
