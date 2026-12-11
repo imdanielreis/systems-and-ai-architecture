@@ -4,7 +4,7 @@ import postgresAccount from "./models/postgres-account.js";
 async function resetEnvironment() {
   await database.dropTable();
   await database.createTable();
-  await postgresAccount.seedInitialAccounts();
+  await postgresAccount.sendInitialAccount();
 }
 
 async function main() {

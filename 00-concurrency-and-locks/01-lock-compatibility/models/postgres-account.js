@@ -1,6 +1,6 @@
 import database from "../infra/database-postgres.js";
 
-async function seedInitialAccounts() {
+async function sendInitialAccount() {
   const conn1 = await database.getNewClient();
 
   try {
@@ -85,7 +85,7 @@ async function proveConcurrentInsertLockConflict() {
 }
 
 const postgres_account = {
-  seedInitialAccounts,
+  sendInitialAccount,
   proveConcurrentInsertLockConflict,
 };
 
