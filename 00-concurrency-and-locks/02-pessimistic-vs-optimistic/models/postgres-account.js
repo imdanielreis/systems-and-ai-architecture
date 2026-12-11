@@ -364,6 +364,119 @@ async function runOptimisticDebit(
   return { success: false, retries: maxRetries, reason: "Excedeu maxRetries" };
 }
 
+async function runAtomicDebit(pool, accountId, amount, thinkTimeMs = 0) {
+  if (thinkTimeMs > 0) {
+    await sleep(thinkTimeMs);
+  }
+
+  const { rowCount } = await pool.query(
+    `UPDATE accounts
+        SET balance = balance - $1,
+            version = version + 1
+      WHERE id = $2
+        AND balance >= $1`,
+    [amount, accountId],
+  );
+
+  if (rowCount === 1) {
+    return { success: true, retries: 0 };
+  }
+
+  return { success: false, retries: 0, reason: "Saldo insuficiente" };
+}
+
+const STRATEGIES = [
+  { label: "Pessimista", fn: runPessimisticDebit },
+  { label: "Otimista", fn: runOptimisticDebit },
+  { label: "Atomic Update", fn: runAtomicDebit },
+];
+
+const DEFAULT_SCENARIOS = [
+  {
+    name: "Cenário A - Baixa Contenção",
+    accountCount: 1000,
+    thinkTimeMs: 0,
+    workers: 50,
+    opsPerWorker: 10,
+    amount: 10,
+  },
+  {
+    name: "Cenário B - Hot Row (Alta Contenção)",
+    accountCount: 1,
+    thinkTimeMs: 0,
+    workers: 100,
+    opsPerWorker: 20,
+    amount: 50,
+  },
+  {
+    name: "Cenário C - Contenção Moderada (Think Time 25ms)",
+    accountCount: 10,
+    thinkTimeMs: 25,
+    workers: 50,
+    opsPerWorker: 10,
+    amount: 10,
+  },
+];
+
+function getPercentile(sortedValues, percentile) {
+  if (sortedValues.length === 0) return 0;
+  const index = Math.ceil((percentile / 100) * sortedValues.length) - 1;
+  return sortedValues[Math.max(0, Math.min(sortedValues.length - 1, index))];
+}
+
+async function runBenchmarks(scenarios = DEFAULT_SCENARIOS) {
+  const pool = database.getPool(20);
+  const report = [];
+  const sideBySideReport = [];
+
+  try {
+    for (const scenario of scenarios) {
+      const byStrategy = {};
+
+      for (const { label, fn } of STRATEGIES) {
+        const metrics = await runScenario({
+          ...scenario,
+          pool,
+          name: `${scenario.name} - ${label}`,
+          strategyFn: (id, amt, think) => fn(pool, id, amt, think),
+        });
+        report.push(metrics);
+        byStrategy[label] = metrics;
+      }
+
+      const p = byStrategy["Pessimista"];
+      const o = byStrategy["Otimista"];
+      const a = byStrategy["Atomic Update"];
+
+      sideBySideReport.push({
+        cenario: scenario.name,
+        "pess_ops/s": p?.opsPorSeg,
+        "otim_ops/s": o?.opsPorSeg,
+        "atom_ops/s": a?.opsPorSeg,
+        pess_p50Ms: p?.p50Ms,
+        otim_p50Ms: o?.p50Ms,
+        atom_p50Ms: a?.p50Ms,
+        pess_p95Ms: p?.p95Ms,
+        otim_p95Ms: o?.p95Ms,
+        atom_p95Ms: a?.p95Ms,
+        pess_p99Ms: p?.p99Ms,
+        otim_p99Ms: o?.p99Ms,
+        atom_p99Ms: a?.p99Ms,
+        otim_retries: o?.retries,
+        otim_falhas: o?.falhas,
+      });
+    }
+
+    console.log("\n================ RELATÓRIO FINAL (PERCENTIS) ================");
+    console.table(report);
+
+    console.log("\n============= COMPARATIVO LADO A LADO (POR CENÁRIO) =============");
+    console.table(sideBySideReport);
+  } finally {
+    await pool.end();
+  }
+}
+
 async function runScenario({
   pool,
   name,
@@ -414,10 +527,6 @@ async function runScenario({
 
   const avgLatencyMs =
     latencies.reduce((sum, val) => sum + val, 0) / latencies.length;
-  const p95LatencyMs =
-    latencies[
-      Math.min(latencies.length - 1, Math.floor(latencies.length * 0.95))
-    ];
   const throughputOpsSec = (succeeded / durationMs) * 1000;
 
   const { rows: sumRows } = await pool.query(
@@ -426,21 +535,31 @@ async function runScenario({
   const actualTotal = Number(sumRows[0].total_balance);
   const expectedTotal = accountCount * initialBalance - succeeded * amount;
 
-  console.log(`\n=== ${name} ===`);
-  console.table({
+  const metrics = {
+    cenario: name,
     duracaoMs: Number(durationMs.toFixed(2)),
-    throughputOpsPorSeg: Number(throughputOpsSec.toFixed(2)),
-    latenciaMediaMs: Number(avgLatencyMs.toFixed(2)),
-    latenciaP95Ms: Number(p95LatencyMs.toFixed(2)),
+    opsPorSeg: Number(throughputOpsSec.toFixed(2)),
+    mediaMs: Number(avgLatencyMs.toFixed(2)),
+    p50Ms: Number(getPercentile(latencies, 50).toFixed(2)),
+    p90Ms: Number(getPercentile(latencies, 90).toFixed(2)),
+    p95Ms: Number(getPercentile(latencies, 95).toFixed(2)),
+    p99Ms: Number(getPercentile(latencies, 99).toFixed(2)),
+    maxMs: Number((latencies[latencies.length - 1] ?? 0).toFixed(2)),
     sucessos: succeeded,
     falhas: failed,
-    retriesTotais: totalRetries,
+    retries: totalRetries,
     saldoIntegro: actualTotal === expectedTotal,
-  });
+  };
+
+  console.log(`\n=== ${name} ===`);
+  console.table(metrics);
+
+  return metrics;
 }
 
 const postgres_account = {
   sendInitialAccount,
+  runBenchmarks,
   proveOptimisticLockSerialization,
   provePessimisticLockSerialization,
 };
