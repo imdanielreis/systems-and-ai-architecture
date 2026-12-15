@@ -23,23 +23,25 @@ async function query(queryObject) {
   }
 }
 
-const dbConfig = {
-  host: process.env.POSTGRES_HOST,
-  port: Number(process.env.POSTGRES_PORT),
-  user: process.env.POSTGRES_USER,
-  database: process.env.POSTGRES_DB,
-  password: process.env.POSTGRES_PASSWORD,
-  ssl: false,
-};
+function getDbConfig() {
+  return {
+    host: process.env.POSTGRES_HOST,
+    port: Number(process.env.POSTGRES_PORT) || 5432,
+    user: process.env.POSTGRES_USER,
+    database: process.env.POSTGRES_DB,
+    password: process.env.POSTGRES_PASSWORD,
+    ssl: false,
+  };
+}
 
 async function getNewClient() {
-  const client = new Client(dbConfig);
+  const client = new Client(getDbConfig());
   await client.connect();
   return client;
 }
 
 function getPool(max = 20) {
-  return new Pool({ ...dbConfig, max });
+  return new Pool({ ...getDbConfig(), max });
 }
 
 async function dropTable() {
