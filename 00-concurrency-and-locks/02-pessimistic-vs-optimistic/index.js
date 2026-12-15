@@ -16,14 +16,14 @@ function getStrategyFromArgs() {
   return arg ? arg.split("=")[1] : null;
 }
 
-async function runCliSimulation(strategy) {
+async function runCliSimulation(strategy, article) {
   await resetEnvironment();
 
   const sim = await simulateConcurrentWithdrawals({
     strategy,
     initialBalance: 1000,
-    withdrawAmount: 100,
-    workers: 15,
+    withdrawAmount: article ? 50 : 100,
+    workers: article ? 50 : 15,
     thinkTimeMs: 50,
   });
 
@@ -35,6 +35,8 @@ async function runCliSimulation(strategy) {
     saldoEsperado: sim.expectedBalance,
     aprovados: `${sim.approvedCount}/${sim.workers}`,
     recusados: sim.rejectedCount,
+    timeouts: sim.timeoutCount,
+    conflitosEsgotados: sim.conflictCount,
     retries: sim.totalRetries,
     versaoFinal: sim.finalVersion,
     anomalia: sim.hasAnomaly,
@@ -49,18 +51,32 @@ async function runCliSimulation(strategy) {
 
 async function main() {
   if (process.argv.includes("--benchmark")) {
+    const arg = process.argv.find((item) => item.startsWith("--rounds="));
+    const rounds = arg ? Number(arg.split("=")[1]) : 1;
+    if (!Number.isSafeInteger(rounds) || rounds < 1) {
+      throw new Error("--rounds precisa ser um inteiro positivo");
+    }
+
     await resetEnvironment();
-    await runBenchmarks();
+    if (rounds > 1) {
+      console.log("Aquecimento");
+      await runBenchmarks();
+    }
+    for (let i = 1; i <= rounds; i++) {
+      console.log(`Rodada ${i} de ${rounds}`);
+      await runBenchmarks();
+    }
     return;
   }
 
+  const article = process.argv.includes("--article");
   const requestedStrategy = getStrategyFromArgs();
-  const strategiesToRun = requestedStrategy
-    ? [requestedStrategy]
+  const strategies = article
+    ? Object.keys(postgresAccount.DEBIT_STRATEGIES)
     : ["pessimistic", "optimistic"];
 
-  for (const strategy of strategiesToRun) {
-    await runCliSimulation(strategy);
+  for (const strategy of requestedStrategy ? [requestedStrategy] : strategies) {
+    await runCliSimulation(strategy, article);
   }
 }
 

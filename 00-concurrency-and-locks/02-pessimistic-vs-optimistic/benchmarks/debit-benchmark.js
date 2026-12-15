@@ -4,6 +4,7 @@ import postgresAccount from "../models/postgres-account.js";
 const STRATEGIES = [
   { label: "Pessimista", fn: postgresAccount.runPessimisticDebit },
   { label: "Otimista", fn: postgresAccount.runOptimisticDebit },
+  { label: "Otimista com backoff", fn: postgresAccount.runOptimisticDebit, options: { backoff: true } },
   { label: "Atomic Update", fn: postgresAccount.runAtomicDebit },
 ];
 
@@ -60,17 +61,27 @@ export async function runScenario({
     [initialBalance, accountCount],
   );
 
+  // Cada estratégia recebe a mesma sequência de contas por worker.
+  let seed = 42;
+  const accounts = Array.from({ length: workers }, () =>
+    Array.from({ length: opsPerWorker }, () => {
+      seed = (seed * 16807) % 2147483647;
+      return 1 + Math.floor((seed / 2147483647) * accountCount);
+    }),
+  );
+  const debits = Array(accountCount + 1).fill(0);
   const latencies = [];
   let succeeded = 0;
   let failed = 0;
+  let timeouts = 0;
+  let conflicts = 0;
   let totalRetries = 0;
 
   const start = performance.now();
 
   await Promise.all(
-    Array.from({ length: workers }, async () => {
-      for (let i = 0; i < opsPerWorker; i++) {
-        const accountId = Math.floor(Math.random() * accountCount) + 1;
+    accounts.map(async (ids) => {
+      for (const accountId of ids) {
         const opStart = performance.now();
         const result = await strategyFn(accountId, amount, thinkTimeMs);
         latencies.push(performance.now() - opStart);
@@ -78,8 +89,11 @@ export async function runScenario({
         totalRetries += result.retries;
         if (result.success) {
           succeeded++;
+          debits[accountId]++;
         } else {
           failed++;
+          if (result.timeout) timeouts++;
+          if (result.conflict) conflicts++;
         }
       }
     }),
@@ -92,11 +106,12 @@ export async function runScenario({
     latencies.reduce((sum, val) => sum + val, 0) / latencies.length;
   const throughputOpsSec = (succeeded / durationMs) * 1000;
 
-  const { rows: sumRows } = await pool.query(
-    "SELECT SUM(balance) AS total_balance FROM accounts",
+  const { rows } = await pool.query("SELECT id, balance, version FROM accounts");
+  const consistent = rows.length === accountCount && rows.every(({ id, balance, version }) =>
+    Number(balance) >= 0 &&
+    Number(balance) === initialBalance - debits[id] * amount &&
+    version === 1 + debits[id]
   );
-  const actualTotal = Number(sumRows[0].total_balance);
-  const expectedTotal = accountCount * initialBalance - succeeded * amount;
 
   const metrics = {
     cenario: name,
@@ -111,7 +126,9 @@ export async function runScenario({
     sucessos: succeeded,
     falhas: failed,
     retries: totalRetries,
-    saldoIntegro: actualTotal === expectedTotal,
+    timeouts,
+    conflitosEsgotados: conflicts,
+    saldoIntegro: consistent,
   };
 
   console.log(`\n=== ${name} ===`);
@@ -123,51 +140,29 @@ export async function runScenario({
 export async function runBenchmarks(scenarios = DEFAULT_SCENARIOS) {
   const pool = database.getPool(20);
   const report = [];
-  const sideBySideReport = [];
+  const throughput = [];
 
   try {
     for (const scenario of scenarios) {
-      const byStrategy = {};
-
-      for (const { label, fn } of STRATEGIES) {
+      const row = { cenário: scenario.name };
+      for (const { label, fn, options } of STRATEGIES) {
         const metrics = await runScenario({
           ...scenario,
           pool,
           name: `${scenario.name} - ${label}`,
-          strategyFn: (id, amt, think) => fn(pool, id, amt, think),
+          strategyFn: (id, amt, think) => fn(pool, id, amt, think, options),
         });
         report.push(metrics);
-        byStrategy[label] = metrics;
+        row[label] = metrics.opsPorSeg;
       }
-
-      const p = byStrategy["Pessimista"];
-      const o = byStrategy["Otimista"];
-      const a = byStrategy["Atomic Update"];
-
-      sideBySideReport.push({
-        cenario: scenario.name,
-        "pess_ops/s": p?.opsPorSeg,
-        "otim_ops/s": o?.opsPorSeg,
-        "atom_ops/s": a?.opsPorSeg,
-        pess_p50Ms: p?.p50Ms,
-        otim_p50Ms: o?.p50Ms,
-        atom_p50Ms: a?.p50Ms,
-        pess_p95Ms: p?.p95Ms,
-        otim_p95Ms: o?.p95Ms,
-        atom_p95Ms: a?.p95Ms,
-        pess_p99Ms: p?.p99Ms,
-        otim_p99Ms: o?.p99Ms,
-        atom_p99Ms: a?.p99Ms,
-        otim_retries: o?.retries,
-        otim_falhas: o?.falhas,
-      });
+      throughput.push(row);
     }
 
     console.log("\n================ RELATÓRIO FINAL (PERCENTIS) ================");
     console.table(report);
-
-    console.log("\n============= COMPARATIVO LADO A LADO (POR CENÁRIO) =============");
-    console.table(sideBySideReport);
+    console.log("\nDébitos aprovados por segundo");
+    console.table(throughput);
+    return report;
   } finally {
     await pool.end();
   }

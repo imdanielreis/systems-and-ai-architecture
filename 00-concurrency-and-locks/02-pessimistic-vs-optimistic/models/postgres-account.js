@@ -69,11 +69,20 @@ async function runNoLockDebit(pool, accountId, amount, thinkTimeMs = 0) {
   }
 }
 
-async function runPessimisticDebit(pool, accountId, amount, thinkTimeMs = 0) {
+async function runPessimisticDebit(
+  pool,
+  accountId,
+  amount,
+  thinkTimeMs = 0,
+  { lockTimeoutMs = 3000 } = {},
+) {
   const client = await pool.connect();
 
   try {
     await client.query("BEGIN");
+    await client.query("SELECT set_config('lock_timeout', $1, true)", [
+      `${lockTimeoutMs}ms`,
+    ]);
 
     const { rows } = await client.query(
       "SELECT balance FROM accounts WHERE id = $1 FOR UPDATE",
@@ -97,10 +106,10 @@ async function runPessimisticDebit(pool, accountId, amount, thinkTimeMs = 0) {
     }
 
     const newBalance = currentBalance - amount;
-    await client.query("UPDATE accounts SET balance = $1 WHERE id = $2", [
-      newBalance,
-      accountId,
-    ]);
+    await client.query(
+      "UPDATE accounts SET balance = $1, version = version + 1 WHERE id = $2",
+      [newBalance, accountId],
+    );
 
     await client.query("COMMIT");
     return {
@@ -112,6 +121,9 @@ async function runPessimisticDebit(pool, accountId, amount, thinkTimeMs = 0) {
     };
   } catch (error) {
     await client.query("ROLLBACK");
+    if (error.code === "55P03") {
+      return { success: false, retries: 0, timeout: true, reason: "Tempo de espera pelo lock esgotado" };
+    }
     throw error;
   } finally {
     client.release();
@@ -123,9 +135,17 @@ async function runOptimisticDebit(
   accountId,
   amount,
   thinkTimeMs = 0,
-  maxRetries = 100,
+  options = {},
 ) {
-  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+  const { maxRetries = 100, backoff = false } =
+    typeof options === "number" ? { maxRetries: options } : options;
+
+  for (let retries = 0; retries <= maxRetries; retries++) {
+    if (backoff && retries > 0) {
+      const limitMs = Math.min(50, 2 ** retries);
+      await sleep(Math.floor(Math.random() * (limitMs + 1)));
+    }
+
     const { rows } = await pool.query(
       "SELECT balance, version FROM accounts WHERE id = $1",
       [accountId],
@@ -137,7 +157,7 @@ async function runOptimisticDebit(
     if (currentBalance < amount) {
       return {
         success: false,
-        retries: attempt - 1,
+        retries,
         readBalance: currentBalance,
         version: currentVersion,
         reason: "Saldo insuficiente",
@@ -161,7 +181,7 @@ async function runOptimisticDebit(
     if (rowCount === 1) {
       return {
         success: true,
-        retries: attempt - 1,
+        retries,
         readBalance: currentBalance,
         writtenBalance: newBalance,
         previousVersion: currentVersion,

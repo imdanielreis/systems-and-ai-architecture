@@ -1,0 +1,66 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createTestSchema } from "../test-schema.js";
+import account from "./models/postgres-account.js";
+import database from "./infra/database-postgres.js";
+import { simulateConcurrentWithdrawals } from "./services/withdrawal-simulator.js";
+
+test("só os saques aprovados alteram o saldo e a versão", async (t) => {
+  await createTestSchema(t, database);
+  for (const strategy of ["pessimistic", "optimistic", "atomic"]) {
+    await t.test(strategy, async () => {
+      const sim = await simulateConcurrentWithdrawals({
+        strategy, initialBalance: 125, withdrawAmount: 50, workers: 6, thinkTimeMs: 5,
+      });
+
+      assert.equal(sim.approvedCount, 2);
+      assert.equal(sim.rejectedCount, 4);
+      assert.equal(sim.actualBalance, 25);
+      assert.equal(sim.finalVersion, 3);
+      assert.equal(sim.hasAnomaly, false);
+      assert.equal(sim.totalDurationMs, Math.max(...sim.workerResults.map(w => w.endMs)));
+    });
+  }
+});
+
+test("o timeout cancela o saque e fica restrito à transação", async (t) => {
+  await createTestSchema(t, database);
+  const pool = database.getPool(2);
+  const holder = await pool.connect();
+  try {
+    await holder.query("INSERT INTO accounts (id, balance) VALUES (1, 100)");
+    await holder.query("BEGIN");
+    await holder.query("SELECT id FROM accounts WHERE id = 1 FOR UPDATE");
+    const before = await pool.query("SHOW lock_timeout");
+
+    const debit = await account.runPessimisticDebit(pool, 1, 50, 0, { lockTimeoutMs: 50 });
+    assert.equal(debit.timeout, true);
+    assert.equal(debit.success, false);
+    assert.deepEqual((await pool.query("SHOW lock_timeout")).rows, before.rows);
+    const { rows } = await holder.query("SELECT balance, version FROM accounts WHERE id = 1");
+    assert.equal(Number(rows[0].balance), 100);
+    assert.equal(rows[0].version, 1);
+  } finally {
+    await holder.query("ROLLBACK");
+    holder.release();
+    await pool.end();
+  }
+});
+
+test("a primeira tentativa não entra na conta dos retries", async () => {
+  for (const maxRetries of [0, 2]) {
+    let updates = 0;
+    const pool = {
+      async query(sql) {
+        if (sql.startsWith("SELECT")) return { rows: [{ balance: 100, version: updates + 1 }] };
+        updates++;
+        return { rowCount: 0 };
+      },
+    };
+
+    const debit = await account.runOptimisticDebit(pool, 1, 50, 0, { maxRetries, backoff: true });
+    assert.equal(debit.conflict, true);
+    assert.equal(debit.retries, maxRetries);
+    assert.equal(updates, maxRetries + 1);
+  }
+});

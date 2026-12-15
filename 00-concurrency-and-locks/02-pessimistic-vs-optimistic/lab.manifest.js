@@ -20,12 +20,16 @@ function formatWorkerView(strategy, w) {
     return { label, status: "ok", badge, detail };
   }
 
+  if (w.timeout) {
+    return { label, status: "error", badge: "LOCK TIMEOUT", detail: w.reason };
+  }
+
   if (w.conflict) {
     return {
       label,
       status: "error",
       badge: "EXCEDEU RETRIES",
-      detail: `Falhou após ${w.retries} tentativas otimistas`
+      detail: `Versão mudou em todas as ${w.retries + 1} tentativas`
     };
   }
 
@@ -87,7 +91,7 @@ export default {
     },
     {
       name: "thinkTimeMs",
-      label: "Latência Simulada entre SELECT e UPDATE (ms)",
+      label: "Tempo de processamento simulado (ms)",
       type: "number",
       default: 50,
       min: 0,
@@ -125,24 +129,32 @@ export default {
     let headline = `Consistência financeira preservada (${sim.approvedCount} saques aprovados, saldo final R$ ${sim.actualBalance.toFixed(2)})`;
     let detail = `Todos os ${sim.workers} workers respeitaram o saldo inicial de R$ ${sim.initialBalance.toFixed(2)} sem perda de atualizações.`;
 
+    const failures = sim.timeoutCount + sim.conflictCount;
+    if (failures) {
+      headline = `${failures} pedido(s) falharam por contenção`;
+      detail = `Timeouts: ${sim.timeoutCount}. Limite de retries atingido: ${sim.conflictCount}.`;
+    }
+
     if (sim.hasAnomaly) {
       const lostAmount = Number(
         (sim.actualBalance - sim.expectedIfAllApprovedApplied).toFixed(2)
       );
       headline = `Anomalia de Concorrência! ${sim.approvedCount} saques retornaram sucesso, mas o saldo final ficou em R$ ${sim.actualBalance.toFixed(2)}`;
-      detail = `Sem lock, múltiplas transações leram o mesmo saldo antigo e sobrescreveram umas às outras (Lost Update de R$ ${lostAmount.toFixed(2)}).`;
+      detail = sim.strategy === "none"
+        ? `Sem lock, múltiplas transações leram o mesmo saldo antigo e sobrescreveram umas às outras (Lost Update de R$ ${lostAmount.toFixed(2)}).`
+        : `Saldo esperado: R$ ${sim.expectedBalance.toFixed(2)}. Versão esperada: v${1 + sim.approvedCount}. Versão encontrada: v${sim.finalVersion}.`;
     }
 
     return {
       verdict: {
-        status: sim.hasAnomaly ? "anomaly" : "ok",
+        status: sim.hasAnomaly || failures ? "anomaly" : "ok",
         headline,
         detail,
         expectedBalance: sim.expectedBalance,
         actualBalance: sim.actualBalance
       },
       metrics: [
-        { label: "Tempo Total", value: `${sim.totalDurationMs} ms` },
+        { label: "Tempo dos saques", value: `${sim.totalDurationMs} ms` },
         { label: "Saques Aprovados", value: `${sim.approvedCount} / ${sim.workers}` },
         { label: "Recusados (Sem Saldo)", value: String(sim.rejectedCount) },
         { label: "Retries Otimistas", value: String(sim.totalRetries) },

@@ -11,6 +11,8 @@ export async function simulateConcurrentWithdrawals({
   workers = 15,
   thinkTimeMs = 50,
   maxRetries = 100,
+  lockTimeoutMs = 3000,
+  backoff = false,
   accountId = 1,
 } = {}) {
   const strategyFn = postgresAccount.DEBIT_STRATEGIES[strategy];
@@ -41,7 +43,7 @@ export async function simulateConcurrentWithdrawals({
           accountId,
           withdrawAmount,
           thinkTimeMs,
-          maxRetries,
+          { maxRetries, lockTimeoutMs, backoff },
         );
         const endMs = nowMs();
 
@@ -59,7 +61,7 @@ export async function simulateConcurrentWithdrawals({
       try {
         await sleep(Math.max(25, Math.min(thinkTimeMs + 20, 180)));
         const { rows } = await monitor.query(
-          `SELECT pid, locktype, relation::regclass::text AS table_name, mode, granted
+          `SELECT pid, locktype, transactionid, pg_blocking_pids(pid) AS blocked_by, relation::regclass::text AS table_name, mode, granted
            FROM pg_locks
            WHERE pid <> pg_backend_pid()
              AND (relation = 'accounts'::regclass OR locktype IN ('transactionid', 'tuple'))
@@ -77,7 +79,7 @@ export async function simulateConcurrentWithdrawals({
       monitorPromise,
     ]);
 
-    const totalDurationMs = nowMs();
+    const totalDurationMs = Math.max(...workerResults.map((worker) => worker.endMs));
 
     const { rows: finalRows } = await activePool.query(
       "SELECT balance, version FROM accounts WHERE id = $1",
@@ -88,11 +90,12 @@ export async function simulateConcurrentWithdrawals({
 
     const approvedCount = workerResults.filter((w) => w.success).length;
     const conflictCount = workerResults.filter((w) => w.conflict).length;
-    const rejectedCount = workerResults.filter((w) => !w.success && !w.conflict).length;
+    const timeoutCount = workerResults.filter((w) => w.timeout).length;
+    const rejectedCount = workers - approvedCount - conflictCount - timeoutCount;
     const totalRetries = workerResults.reduce((acc, w) => acc + (w.retries ?? 0), 0);
 
     const maxPossibleWithdrawals = Math.floor(initialBalance / withdrawAmount);
-    const expectedApproved = Math.min(workers, maxPossibleWithdrawals);
+    const expectedApproved = Math.min(workers - timeoutCount - conflictCount, maxPossibleWithdrawals);
     const expectedBalance = Number(
       (initialBalance - expectedApproved * withdrawAmount).toFixed(2),
     );
@@ -101,6 +104,7 @@ export async function simulateConcurrentWithdrawals({
     );
 
     const hasAnomaly =
+      (strategy !== "none" && finalVersion !== 1 + approvedCount) ||
       Math.abs(actualBalance - expectedBalance) > 0.001 ||
       actualBalance < 0 ||
       approvedCount !== expectedApproved;
@@ -120,6 +124,7 @@ export async function simulateConcurrentWithdrawals({
       approvedCount,
       rejectedCount,
       conflictCount,
+      timeoutCount,
       totalRetries,
       hasAnomaly,
       workerResults,
