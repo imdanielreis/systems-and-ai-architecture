@@ -2,6 +2,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import database from "./infra/database-postgres.js";
 import postgresAccount from "./models/postgres-account.js";
+import { simulateConcurrentWithdrawals } from "./services/withdrawal-simulator.js";
+import { runBenchmarks } from "./benchmarks/debit-benchmark.js";
 
 export async function resetEnvironment() {
   await database.dropTable();
@@ -9,45 +11,57 @@ export async function resetEnvironment() {
   await postgresAccount.sendInitialAccount();
 }
 
+function getStrategyFromArgs() {
+  const arg = process.argv.find((item) => item.startsWith("--strategy="));
+  return arg ? arg.split("=")[1] : null;
+}
+
+async function runCliSimulation(strategy) {
+  await resetEnvironment();
+
+  const sim = await simulateConcurrentWithdrawals({
+    strategy,
+    initialBalance: 1000,
+    withdrawAmount: 100,
+    workers: 15,
+    thinkTimeMs: 50,
+  });
+
+  console.log(`\n=== Simulação CLI (${sim.strategy}) ===`);
+  console.table({
+    estrategia: sim.strategy,
+    saldoInicial: sim.initialBalance,
+    saldoFinal: sim.actualBalance,
+    saldoEsperado: sim.expectedBalance,
+    aprovados: `${sim.approvedCount}/${sim.workers}`,
+    recusados: sim.rejectedCount,
+    retries: sim.totalRetries,
+    versaoFinal: sim.finalVersion,
+    anomalia: sim.hasAnomaly,
+    duracaoMs: sim.totalDurationMs,
+  });
+
+  if (sim.pgLocksSnapshot.length > 0) {
+    console.log("Snapshot pg_locks:");
+    console.table(sim.pgLocksSnapshot);
+  }
+}
+
 async function main() {
-  const shouldRunBenchmark = process.argv.includes("--benchmark");
-
-  if (shouldRunBenchmark) {
+  if (process.argv.includes("--benchmark")) {
     await resetEnvironment();
-
-    await postgresAccount.runBenchmarks([
-      {
-        name: "Cenário A - Baixa Contenção",
-        accountCount: 1000,
-        thinkTimeMs: 0,
-        workers: 50,
-        opsPerWorker: 10,
-        amount: 10,
-      },
-      {
-        name: "Cenário B - Hot Row (Alta Contenção)",
-        accountCount: 1,
-        thinkTimeMs: 0,
-        workers: 100,
-        opsPerWorker: 20,
-        amount: 50,
-      },
-      {
-        name: "Cenário C - Contenção Moderada (Think Time 25ms)",
-        accountCount: 10,
-        thinkTimeMs: 25,
-        workers: 50,
-        opsPerWorker: 10,
-        amount: 10,
-      },
-    ]);
-
+    await runBenchmarks();
     return;
   }
 
-  await resetEnvironment();
-  await postgresAccount.provePessimisticLockSerialization();
-  await postgresAccount.proveOptimisticLockSerialization();
+  const requestedStrategy = getStrategyFromArgs();
+  const strategiesToRun = requestedStrategy
+    ? [requestedStrategy]
+    : ["pessimistic", "optimistic"];
+
+  for (const strategy of strategiesToRun) {
+    await runCliSimulation(strategy);
+  }
 }
 
 const isDirectExecution =

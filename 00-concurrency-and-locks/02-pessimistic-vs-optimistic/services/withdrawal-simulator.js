@@ -1,0 +1,133 @@
+import database from "../infra/database-postgres.js";
+import postgresAccount from "../models/postgres-account.js";
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export async function simulateConcurrentWithdrawals({
+  pool: externalPool,
+  strategy = "pessimistic",
+  initialBalance = 1000,
+  withdrawAmount = 100,
+  workers = 15,
+  thinkTimeMs = 50,
+  maxRetries = 100,
+  accountId = 1,
+} = {}) {
+  const strategyFn = postgresAccount.DEBIT_STRATEGIES[strategy];
+  if (!strategyFn) {
+    throw new Error(`Estratégia inválida: '${strategy}'`);
+  }
+
+  const ownsPool = !externalPool;
+  const activePool = externalPool || database.getPool(Math.max(20, workers + 2));
+
+  try {
+    await activePool.query(
+      `INSERT INTO accounts (id, balance, version)
+       VALUES ($1, $2, 1)
+       ON CONFLICT (id) DO UPDATE SET balance = EXCLUDED.balance, version = 1;`,
+      [accountId, initialBalance],
+    );
+
+    const t0 = performance.now();
+    const nowMs = () => Math.round(performance.now() - t0);
+
+    const workerPromises = Array.from({ length: workers }, (_, idx) => {
+      const workerNum = idx + 1;
+      return (async () => {
+        const startMs = nowMs();
+        const opResult = await strategyFn(
+          activePool,
+          accountId,
+          withdrawAmount,
+          thinkTimeMs,
+          maxRetries,
+        );
+        const endMs = nowMs();
+
+        return {
+          workerNum,
+          startMs,
+          endMs,
+          ...opResult,
+        };
+      })();
+    });
+
+    const monitorPromise = (async () => {
+      const monitor = await activePool.connect();
+      try {
+        await sleep(Math.max(25, Math.min(thinkTimeMs + 20, 180)));
+        const { rows } = await monitor.query(
+          `SELECT pid, locktype, relation::regclass::text AS table_name, mode, granted
+           FROM pg_locks
+           WHERE pid <> pg_backend_pid()
+             AND (relation = 'accounts'::regclass OR locktype IN ('transactionid', 'tuple'))
+           ORDER BY granted ASC, pid ASC, locktype ASC
+           LIMIT 30`,
+        );
+        return rows;
+      } finally {
+        monitor.release();
+      }
+    })();
+
+    const [workerResults, pgLocksSnapshot] = await Promise.all([
+      Promise.all(workerPromises),
+      monitorPromise,
+    ]);
+
+    const totalDurationMs = nowMs();
+
+    const { rows: finalRows } = await activePool.query(
+      "SELECT balance, version FROM accounts WHERE id = $1",
+      [accountId],
+    );
+    const actualBalance = Number(finalRows[0]?.balance ?? 0);
+    const finalVersion = Number(finalRows[0]?.version ?? 1);
+
+    const approvedCount = workerResults.filter((w) => w.success).length;
+    const conflictCount = workerResults.filter((w) => w.conflict).length;
+    const rejectedCount = workerResults.filter((w) => !w.success && !w.conflict).length;
+    const totalRetries = workerResults.reduce((acc, w) => acc + (w.retries ?? 0), 0);
+
+    const maxPossibleWithdrawals = Math.floor(initialBalance / withdrawAmount);
+    const expectedApproved = Math.min(workers, maxPossibleWithdrawals);
+    const expectedBalance = Number(
+      (initialBalance - expectedApproved * withdrawAmount).toFixed(2),
+    );
+    const expectedIfAllApprovedApplied = Number(
+      (initialBalance - approvedCount * withdrawAmount).toFixed(2),
+    );
+
+    const hasAnomaly =
+      Math.abs(actualBalance - expectedBalance) > 0.001 ||
+      actualBalance < 0 ||
+      approvedCount !== expectedApproved;
+
+    return {
+      strategy,
+      initialBalance,
+      withdrawAmount,
+      workers,
+      thinkTimeMs,
+      totalDurationMs,
+      actualBalance,
+      finalVersion,
+      expectedBalance,
+      expectedApproved,
+      expectedIfAllApprovedApplied,
+      approvedCount,
+      rejectedCount,
+      conflictCount,
+      totalRetries,
+      hasAnomaly,
+      workerResults,
+      pgLocksSnapshot,
+    };
+  } finally {
+    if (ownsPool) {
+      await activePool.end();
+    }
+  }
+}

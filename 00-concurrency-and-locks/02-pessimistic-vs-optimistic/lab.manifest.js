@@ -1,5 +1,5 @@
 import { resetEnvironment } from "./index.js";
-import postgresAccount from "./models/postgres-account.js";
+import { simulateConcurrentWithdrawals } from "./services/withdrawal-simulator.js";
 
 function formatWorkerView(strategy, w) {
   const pidSuffix = w.pid ? ` (${w.pid})` : "";
@@ -98,7 +98,7 @@ export default {
   async run(params, { pool }) {
     await resetEnvironment();
 
-    const sim = await postgresAccount.simulateConcurrentWithdrawals({
+    const sim = await simulateConcurrentWithdrawals({
       ...params,
       pool
     });
