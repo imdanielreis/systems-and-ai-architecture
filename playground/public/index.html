@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Systems & AI Architecture · Lab Playground</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-badge">LAB PLAYGROUND</span>
+        <h1>Systems &amp; AI<br />Architecture</h1>
+        <p class="brand-sub">Experimentos interativos de bancos de dados e concorrência</p>
+      </div>
+
+      <div id="db-status" class="db-status checking">
+        <span class="dot"></span>
+        <span id="db-status-text">Verificando PostgreSQL...</span>
+      </div>
+
+      <nav id="labs-nav" class="labs-nav" aria-label="Laboratórios">
+        <div class="nav-loading">Carregando módulos...</div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="https://github.com/imdanielreis/systems-and-ai-architecture" target="_blank" rel="noopener noreferrer">
+          github.com/imdanielreis ↗
+        </a>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="lab-header">
+        <div>
+          <div class="lab-meta">
+            <span id="lab-module" class="pill">Módulo</span>
+            <code id="lab-path" class="path-badge">...</code>
+          </div>
+          <h2 id="lab-title">Selecione um laboratório</h2>
+          <p id="lab-description" class="lab-description"></p>
+        </div>
+      </header>
+
+      <section class="card config-card">
+        <div class="card-header">
+          <h3>Parâmetros do Experimento</h3>
+          <button type="button" id="reset-defaults-btn" class="btn-ghost">Restaurar Padrões</button>
+        </div>
+
+        <form id="experiment-form" class="form-grid">
+          <!-- Inputs gerados dinamicamente pelo app.js -->
+        </form>
+
+        <div class="form-actions">
+          <button type="submit" form="experiment-form" id="run-btn" class="btn-primary">
+            ▶ Executar Experimento
+          </button>
+          <span id="run-hint" class="run-hint">Dispara conexões reais contra o PostgreSQL</span>
+        </div>
+      </section>
+
+      <div id="error-banner" class="error-banner hidden"></div>
+
+      <section id="results-area" class="results-area hidden">
+        <!-- 1. Veredito -->
+        <div id="verdict-card" class="verdict-card">
+          <div class="verdict-main">
+            <span id="verdict-badge" class="verdict-badge">STATUS</span>
+            <h3 id="verdict-headline">Resultado</h3>
+            <p id="verdict-detail" class="verdict-detail"></p>
+          </div>
+          <div id="verdict-balance-box" class="balance-box hidden">
+            <div>
+              <span class="balance-label">Saldo Esperado</span>
+              <strong id="expected-balance">R$ 0,00</strong>
+            </div>
+            <div class="balance-divider">vs</div>
+            <div>
+              <span class="balance-label">Saldo Real no Banco</span>
+              <strong id="actual-balance">R$ 0,00</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Métricas -->
+        <div id="metrics-grid" class="metrics-grid"></div>
+
+        <!-- 3. Timeline dos Workers -->
+        <div id="timeline-card" class="card hidden">
+          <div class="card-header">
+            <h3>Linha do Tempo das Conexões (Workers)</h3>
+            <div class="legend">
+              <span><i class="legend-dot work"></i> Execução / Ativo</span>
+              <span><i class="legend-dot wait"></i> Aguardando Lock</span>
+              <span><i class="legend-dot err"></i> Timeout / Conflito</span>
+            </div>
+          </div>
+          <div id="timeline-container" class="timeline-container"></div>
+        </div>
+
+        <!-- 4. Raio-X pg_locks -->
+        <div id="locks-card" class="card hidden">
+          <div class="card-header">
+            <h3>Raio-X do Banco durante o Pico (<code>pg_locks</code>)</h3>
+            <span class="card-sub">Linhas em destaque mostram bloqueios na fila (<code>granted = false</code>)</span>
+          </div>
+          <div class="table-wrapper">
+            <table class="locks-table">
+              <thead>
+                <tr>
+                  <th>PID</th>
+                  <th>locktype</th>
+                  <th>table_name</th>
+                  <th>mode</th>
+                  <th>granted</th>
+                </tr>
+              </thead>
+              <tbody id="locks-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 5. Console de Saída -->
+        <div id="logs-card" class="card hidden">
+          <div class="card-header">
+            <h3>Console de Execução</h3>
+          </div>
+          <pre id="logs-output" class="logs-output"></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
