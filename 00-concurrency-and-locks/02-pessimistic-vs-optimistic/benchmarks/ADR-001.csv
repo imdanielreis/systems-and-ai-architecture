@@ -1,0 +1,61 @@
+rodada,cenario,duracaoMs,opsPorSeg,mediaMs,p50Ms,p90Ms,p95Ms,p99Ms,maxMs,sucessos,falhas,retries,timeouts,conflitosEsgotados,saldoIntegro
+1,Cenário A - Baixa Contenção - Pessimista,145.44,3437.82,13.95,12.66,18.94,27.47,32.45,48.79,500,0,0,0,0,True
+1,Cenário A - Baixa Contenção - Otimista,65.6,7622.46,6.21,6.07,7.31,8.57,13.18,15.48,500,0,18,0,0,True
+1,Cenário A - Baixa Contenção - Otimista com backoff,62.91,7948.32,5.98,5.84,7.22,7.92,13.55,15.46,500,0,19,0,0,True
+1,Cenário A - Baixa Contenção - Atomic Update,36.85,13569.73,3.53,3.52,4.18,4.51,4.98,5.54,500,0,0,0,0,True
+1,Cenário B - Hot Row (Alta Contenção) - Pessimista,1202.56,1663.12,57.63,54.68,76.11,85.28,107.4,168.87,2000,0,0,0,0,True
+1,Cenário B - Hot Row (Alta Contenção) - Otimista,10622.04,162.68,498.61,377.64,1191.57,1240.52,1314.58,1356.06,1728,272,83818,0,272,True
+1,Cenário B - Hot Row (Alta Contenção) - Otimista com backoff,3676.91,543.93,166.47,46.65,496.49,707.15,1103.81,2087.16,2000,0,15109,0,0,True
+1,Cenário B - Hot Row (Alta Contenção) - Atomic Update,497.27,4021.99,23.86,22.45,32.31,35.73,43.49,69.76,2000,0,0,0,0,True
+1,Cenário C - Contenção Moderada (Think Time 25ms) - Pessimista,1999.7,250.04,169.71,166.31,242.84,279.41,312.08,319.75,500,0,0,0,0,True
+1,Cenário C - Contenção Moderada (Think Time 25ms) - Otimista,1879.06,266.09,138.35,96.69,322.5,409.12,676.33,790.13,500,0,1989,0,0,True
+1,Cenário C - Contenção Moderada (Think Time 25ms) - Otimista com backoff,2264.35,220.81,139.21,57.13,364.16,505.14,857.39,1747.85,500,0,1453,0,0,True
+1,Cenário C - Contenção Moderada (Think Time 25ms) - Atomic Update,284.54,1757.23,28.03,27.15,30.64,33.97,38.49,39.86,500,0,0,0,0,True
+2,Cenário A - Baixa Contenção - Pessimista,128,3906.22,12.35,10.85,16.06,29.27,34.06,35.44,500,0,0,0,0,True
+2,Cenário A - Baixa Contenção - Otimista,58.94,8482.92,5.54,5.47,6.45,7.1,11.85,17.14,500,0,19,0,0,True
+2,Cenário A - Baixa Contenção - Otimista com backoff,61.17,8174.04,5.63,5.5,6.5,7.03,11.76,21.63,500,0,20,0,0,True
+2,Cenário A - Baixa Contenção - Atomic Update,42.74,11699.74,4.12,3.91,5.58,6.16,7.38,7.97,500,0,0,0,0,True
+2,Cenário B - Hot Row (Alta Contenção) - Pessimista,1288.3,1552.44,61.87,57.65,87.06,98.49,124.54,171.99,2000,0,0,0,0,True
+2,Cenário B - Hot Row (Alta Contenção) - Otimista,10627.6,162.78,493.46,376.18,1170.37,1217.85,1270.56,1342.95,1730,270,84959,0,270,True
+2,Cenário B - Hot Row (Alta Contenção) - Otimista com backoff,3570.36,560.17,159.62,49.03,475.93,637.71,1058.19,1750.86,2000,0,14634,0,0,True
+2,Cenário B - Hot Row (Alta Contenção) - Atomic Update,500.54,3995.72,24.13,22.75,31.53,35.49,46.2,58.13,2000,0,0,0,0,True
+2,Cenário C - Contenção Moderada (Think Time 25ms) - Pessimista,2042.99,244.74,172.69,167.93,255.12,298.14,355.84,408.86,500,0,0,0,0,True
+2,Cenário C - Contenção Moderada (Think Time 25ms) - Otimista,1954.46,255.82,137.79,83.37,329.87,436.92,609.54,767.99,500,0,1969,0,0,True
+2,Cenário C - Contenção Moderada (Think Time 25ms) - Otimista com backoff,2176.95,229.68,139.7,55.02,385.6,589.99,842.81,1448.02,500,0,1451,0,0,True
+2,Cenário C - Contenção Moderada (Think Time 25ms) - Atomic Update,287.06,1741.8,28.32,27.43,31.63,36.29,40.72,42.17,500,0,0,0,0,True
+3,Cenário A - Baixa Contenção - Pessimista,128.5,3891.04,12.49,10.77,14.15,30.12,34.72,35.35,500,0,0,0,0,True
+3,Cenário A - Baixa Contenção - Otimista,58.57,8536.46,5.5,5.4,6.38,6.98,11.47,12.63,500,0,17,0,0,True
+3,Cenário A - Baixa Contenção - Otimista com backoff,58.54,8540.96,5.46,5.41,6.16,6.43,13.08,15.84,500,0,16,0,0,True
+3,Cenário A - Baixa Contenção - Atomic Update,34.43,14523.12,3.3,3.31,3.89,4.05,4.4,5.25,500,0,0,0,0,True
+3,Cenário B - Hot Row (Alta Contenção) - Pessimista,1260.71,1586.4,60.6,56.77,84.59,97.06,117.62,177.21,2000,0,0,0,0,True
+3,Cenário B - Hot Row (Alta Contenção) - Otimista,10088.94,171.87,474.72,364.79,1122.01,1187.39,1248.8,1318.6,1734,266,83467,0,266,True
+3,Cenário B - Hot Row (Alta Contenção) - Otimista com backoff,3627.97,551.27,164.8,43.46,490.75,689.05,1106.21,2154.91,2000,0,14688,0,0,True
+3,Cenário B - Hot Row (Alta Contenção) - Atomic Update,538.12,3716.66,25.76,24.67,34.27,38.89,49.58,80.42,2000,0,0,0,0,True
+3,Cenário C - Contenção Moderada (Think Time 25ms) - Pessimista,2005.64,249.3,176.09,174.36,240.8,271.39,315.11,358.17,500,0,0,0,0,True
+3,Cenário C - Contenção Moderada (Think Time 25ms) - Otimista,2039.82,245.12,137.83,58.6,328.03,472.28,795.48,1168.06,500,0,1956,0,0,True
+3,Cenário C - Contenção Moderada (Think Time 25ms) - Otimista com backoff,2047.02,244.26,138.56,55.71,376.69,529.35,845.52,1433.97,500,0,1450,0,0,True
+3,Cenário C - Contenção Moderada (Think Time 25ms) - Atomic Update,282.02,1772.89,27.85,27.49,29.76,31.43,33.5,34.34,500,0,0,0,0,True
+4,Cenário A - Baixa Contenção - Pessimista,131.26,3809.19,12.72,11.09,14.06,31.58,36.35,37.3,500,0,0,0,0,True
+4,Cenário A - Baixa Contenção - Otimista,64.32,7773.73,6.05,5.86,7.4,7.83,12.5,21.64,500,0,21,0,0,True
+4,Cenário A - Baixa Contenção - Otimista com backoff,60.77,8228.41,5.62,5.48,6.45,6.95,12.3,14.03,500,0,19,0,0,True
+4,Cenário A - Baixa Contenção - Atomic Update,35.31,14160.78,3.38,3.4,3.99,4.27,4.69,5.02,500,0,0,0,0,True
+4,Cenário B - Hot Row (Alta Contenção) - Pessimista,1191.8,1678.14,57.16,53.96,75.34,85.55,107.74,158.46,2000,0,0,0,0,True
+4,Cenário B - Hot Row (Alta Contenção) - Otimista,10791,160.5,503.16,392.06,1188.71,1231.37,1269.99,1323.09,1732,268,84648,0,268,True
+4,Cenário B - Hot Row (Alta Contenção) - Otimista com backoff,3399.14,588.38,151.27,39.59,446.18,611.52,1035.1,1853.76,2000,0,14097,0,0,True
+4,Cenário B - Hot Row (Alta Contenção) - Atomic Update,503.64,3971.1,24.12,22.68,32.5,36.39,44.11,62.11,2000,0,0,0,0,True
+4,Cenário C - Contenção Moderada (Think Time 25ms) - Pessimista,2058.06,242.95,178.19,169.99,258.67,284.93,329.94,392.97,500,0,0,0,0,True
+4,Cenário C - Contenção Moderada (Think Time 25ms) - Otimista,1925.83,259.63,136,81.09,302.48,411.71,803.81,1109.72,500,0,1949,0,0,True
+4,Cenário C - Contenção Moderada (Think Time 25ms) - Otimista com backoff,2159.56,231.53,146.73,79.92,374.24,568.45,806.19,1302.14,500,0,1564,0,0,True
+4,Cenário C - Contenção Moderada (Think Time 25ms) - Atomic Update,289.07,1729.68,28.5,27.42,32.45,36.82,40.87,42.41,500,0,0,0,0,True
+5,Cenário A - Baixa Contenção - Pessimista,130.02,3845.58,12.61,10.96,14.18,28.74,33.92,35.32,500,0,0,0,0,True
+5,Cenário A - Baixa Contenção - Otimista,59.38,8420.17,5.63,5.63,6.56,6.82,11.36,12.92,500,0,17,0,0,True
+5,Cenário A - Baixa Contenção - Otimista com backoff,60.06,8325.66,5.69,5.56,6.64,6.93,12.54,14.74,500,0,19,0,0,True
+5,Cenário A - Baixa Contenção - Atomic Update,37.3,13406.26,3.56,3.48,4.34,4.59,5.68,6.27,500,0,0,0,0,True
+5,Cenário B - Hot Row (Alta Contenção) - Pessimista,1197.39,1670.3,57.57,54.49,76.29,84.83,107.04,154.62,2000,0,0,0,0,True
+5,Cenário B - Hot Row (Alta Contenção) - Otimista,10703.05,162.38,499.23,387.57,1187.15,1226.74,1281,1327.15,1738,262,84545,0,262,True
+5,Cenário B - Hot Row (Alta Contenção) - Otimista com backoff,3529.3,566.69,158.4,36.05,492.34,653.98,1154.37,1902.56,2000,0,14511,0,0,True
+5,Cenário B - Hot Row (Alta Contenção) - Atomic Update,498.21,4014.35,23.94,22.34,32.1,35.83,44.49,62.15,2000,0,0,0,0,True
+5,Cenário C - Contenção Moderada (Think Time 25ms) - Pessimista,2042.04,244.85,173.76,168.9,248.88,280.18,340.91,387.91,500,0,0,0,0,True
+5,Cenário C - Contenção Moderada (Think Time 25ms) - Otimista,2026.51,246.73,137.48,82.72,317.06,426.17,721.98,933.54,500,0,1978,0,0,True
+5,Cenário C - Contenção Moderada (Think Time 25ms) - Otimista com backoff,2123.45,235.47,143.69,57.47,369.41,550.55,916.66,1276.72,500,0,1528,0,0,True
+5,Cenário C - Contenção Moderada (Think Time 25ms) - Atomic Update,289.89,1724.77,28.62,27.49,32.5,37.58,41.28,43,500,0,0,0,0,True
