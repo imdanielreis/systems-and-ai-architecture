@@ -36,6 +36,20 @@ Laboratório prático em Node.js puro (`pg`) para validar a matriz de compatibil
 
 ## Como Executar
 
+### Opção 1: Playground Interativo (Recomendado)
+
+1. Na raiz do repositório, suba o banco de dados, instale as dependências e inicie o playground:
+
+   ```bash
+   docker compose up -d
+   npm install
+   npm run playground
+   ```
+
+2. Acesse [http://localhost:3000](http://localhost:3000) e selecione **`01 · Fila de Espera e Compatibilidade de Locks`** (`01-lock-compatibility`). É possível alternar entre `insert_same_pk`, `update_same_row` e `insert_different_pk`, além de ajustar `holdTimeMs` e `lockTimeoutMs`.
+
+### Opção 2: CLI
+
 1. Na raiz do repositório, suba a infraestrutura do banco:
 
    ```bash
@@ -43,6 +57,7 @@ Laboratório prático em Node.js puro (`pg`) para validar a matriz de compatibil
    ```
 
 2. Na pasta deste experimento, instale as dependências e execute o script:
+
    ```bash
    npm install
    npm run dev

@@ -38,6 +38,20 @@ Hands-on laboratory built with pure Node.js (`pg`) to empirically validate lock 
 
 ## How to Run
 
+### Option 1: Interactive Playground (Recommended)
+
+1. From the repository root, start the database infrastructure, install dependencies, and launch the playground:
+
+   ```bash
+   docker compose up -d
+   npm install
+   npm run playground
+   ```
+
+2. Open [http://localhost:3000](http://localhost:3000) and select **`01 · Fila de Espera e Compatibilidade de Locks`** (`01-lock-compatibility`). You can switch between `insert_same_pk`, `update_same_row`, and `insert_different_pk`, and adjust `holdTimeMs` and `lockTimeoutMs`.
+
+### Option 2: CLI
+
 1. From the repository root, start the database infrastructure:
 
    ```bash
@@ -45,6 +59,7 @@ Hands-on laboratory built with pure Node.js (`pg`) to empirically validate lock 
    ```
 
 2. Inside this experiment directory, install dependencies and run the script:
+
    ```bash
    npm install
    npm run dev
