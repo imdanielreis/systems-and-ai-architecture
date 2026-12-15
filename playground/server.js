@@ -207,6 +207,5 @@ const server = http.createServer(async (req, res) => {
 
 const PORT = Number(process.env.PLAYGROUND_PORT || 3000);
 server.listen(PORT, () => {
-  console.log(`\n🚀 Systems & AI Architecture Playground rodando em http://localhost:${PORT}`);
-  console.log(`   Descobrindo laboratórios automaticamente a partir de: ${REPO_ROOT}\n`);
+  console.log(`\n🚀 imdanielreis.dev: Systems & AI Architecture Playground rodando em http://localhost:${PORT}`);
 });
