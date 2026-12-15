@@ -23,7 +23,8 @@ async function sendInitialAccount() {
 async function proveLockCompatibility({
   scenario = "insert_same_pk",
   targetAccountId = 3,
-  holdTimeMs = 0,
+  holdTimeMs = 1500,
+  rollback = false,
   lockTimeoutMs = 1000,
   silent = false,
 } = {}) {
@@ -82,10 +83,6 @@ async function proveLockCompatibility({
       );
     }
 
-    if (safeHoldTimeMs > 0) {
-      await sleep(60);
-    }
-
     const c2Start = nowMs();
     const conn2Task = (async () => {
       try {
@@ -115,9 +112,11 @@ async function proveLockCompatibility({
           badge: "COMMIT",
           detail: `Operação concluída em id=${conn2TargetId}`,
         });
-        return { blocked: false, reason: "COMMIT concluído" };
+        return { outcome: "COMMIT", reason: "COMMIT concluído" };
       } catch (error) {
         await conn2.query("ROLLBACK");
+        const outcome = { "55P03": "LOCK TIMEOUT", "23505": "CHAVE DUPLICADA" }[error.code];
+        if (!outcome) return { error };
         const c2End = nowMs();
         logs.push(`[${c2End}ms] conn2 abortada: ${error.message}`);
         timeline.push({
@@ -125,10 +124,10 @@ async function proveLockCompatibility({
           startMs: c2Start,
           endMs: c2End,
           status: "blocked",
-          badge: "LOCK TIMEOUT",
+          badge: outcome,
           detail: error.message,
         });
-        return { blocked: true, reason: error.message };
+        return { outcome, reason: error.message };
       }
     })();
 
@@ -143,6 +142,8 @@ async function proveLockCompatibility({
       `SELECT
          pid,
          locktype,
+         transactionid,
+         pg_blocking_pids(pid) AS blocked_by,
          relation::regclass::text AS table_name,
          mode,
          granted
@@ -157,7 +158,7 @@ async function proveLockCompatibility({
     timeline.push({
       label: "Monitor (pg_locks)",
       startMs: snapStart,
-      endMs: nowMs() + 15,
+      endMs: nowMs(),
       status: "neutral",
       badge: "SNAPSHOT",
       detail: `${pgLocksSnapshot.length} locks inspecionados`,
@@ -168,22 +169,19 @@ async function proveLockCompatibility({
       console.table(pgLocksSnapshot);
     }
 
-    const conn2Result = await conn2Task;
-    if (!silent) {
-      console.log("Resultado conn2:", conn2Result);
-    }
+    const remaining = safeHoldTimeMs - (nowMs() - c1Start);
+    if (remaining > 0) await sleep(remaining);
 
-    const elapsed = nowMs() - c1Start;
-    if (elapsed < safeHoldTimeMs) {
-      await sleep(safeHoldTimeMs - elapsed);
-    }
-
-    await conn1.query("COMMIT");
+    const decision = rollback ? "ROLLBACK" : "COMMIT";
+    await conn1.query(decision);
     const c1End = nowMs();
-    logs.push(`[${c1End}ms] conn1 comitada com sucesso.`);
+    logs.push(`[${c1End}ms] conn1: ${decision}`);
 
+    const conn2Result = await conn2Task;
+    if (conn2Result.error) throw conn2Result.error;
     if (!silent) {
-      console.log("conn1 comitada com sucesso.");
+      console.log("conn1:", decision);
+      console.log("Resultado conn2:", conn2Result);
     }
 
     timeline.unshift({
@@ -191,7 +189,7 @@ async function proveLockCompatibility({
       startMs: c1Start,
       endMs: c1End,
       status: "ok",
-      badge: "COMMIT",
+      badge: decision,
       detail: `Segurou o recurso por ${c1End - c1Start}ms`,
     });
 
@@ -201,7 +199,7 @@ async function proveLockCompatibility({
       conn2TargetId,
       conn1Pid,
       conn2Pid,
-      durationMs: c1End,
+      durationMs: nowMs(),
       conn2Result,
       pgLocksSnapshot,
       timeline,

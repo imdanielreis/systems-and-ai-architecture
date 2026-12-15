@@ -28,6 +28,16 @@ export default {
       max: 1000
     },
     {
+      name: "decision",
+      label: "Como conn1 termina?",
+      type: "select",
+      default: "commit",
+      options: [
+        { value: "commit", label: "COMMIT" },
+        { value: "rollback", label: "ROLLBACK" }
+      ]
+    },
+    {
       name: "holdTimeMs",
       label: "Tempo que conn1 segura a transação (ms)",
       type: "number",
@@ -49,9 +59,6 @@ export default {
     await resetEnvironment();
 
     const {
-      scenario,
-      targetAccountId,
-      conn2TargetId,
       conn1Pid,
       conn2Pid,
       durationMs,
@@ -61,26 +68,27 @@ export default {
       logs
     } = await postgresAccount.proveLockCompatibility({
       ...params,
+      rollback: params.decision === "rollback",
       silent: true
     });
 
     const waitingLocks = pgLocksSnapshot.filter((r) => r.granted === false);
-    const isExpectedConflict = scenario !== "insert_different_pk";
+    const waited = waitingLocks.some(
+      (row) => row.pid === conn2Pid && row.blocked_by.includes(conn1Pid)
+    );
 
     return {
       verdict: {
         status: "ok",
-        headline: isExpectedConflict
-          ? "Fila de espera comprovada: conn2 aguardou ShareLock no transactionid de conn1"
-          : "Execução paralela sem bloqueios: ambas conexões usaram RowExclusiveLock compatíveis",
-        detail: isExpectedConflict
-          ? `Motivo do encerramento de conn2: ${conn2Result.reason}`
-          : `Chaves distintas (${targetAccountId} e ${conn2TargetId}) não geram contenção em nível de linha.`
+        headline: waited
+          ? "Na hora da captura, conn2 aguardava conn1"
+          : "Nenhuma espera de conn2 por conn1 apareceu na captura",
+        detail: conn2Result.reason
       },
       metrics: [
         { label: "PID conn1 / conn2", value: `${conn1Pid} / ${conn2Pid}` },
         { label: "Locks em Espera", value: String(waitingLocks.length) },
-        { label: "conn2 Bloqueada?", value: conn2Result.blocked ? "Sim (Timeout)" : "Não" },
+        { label: "Resultado de conn2", value: conn2Result.outcome },
         { label: "Duração Total", value: `${durationMs} ms` }
       ],
       pgLocksSnapshot,
