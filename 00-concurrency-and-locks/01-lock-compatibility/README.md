@@ -4,6 +4,10 @@
 
 Hands-on laboratory built with pure Node.js (`pg`) to empirically validate lock compatibility matrices, intent locks, and transactional concurrency behavior directly through PostgreSQL internal views (`pg_locks`).
 
+The matrix is an analogy. PostgreSQL calls the table lock `RowExclusiveLock`. Try two INSERTs on the same key with a 1,000 ms lock timeout. At 300 ms, a COMMIT by conn1 causes a duplicate key error and a ROLLBACK lets conn2 insert. At 1,500 ms, conn2 times out. Match the XIDs and look for the PID of conn1 in `blocked_by`.
+
+Use a dedicated lab database. The simulation recreates `accounts`. Integration tests (`npm test`) create and remove their own schema.
+
 ## Conceptual Model
 
 > _Note: Architecture diagrams below are currently annotated in Portuguese._
@@ -31,7 +35,7 @@ Hands-on laboratory built with pure Node.js (`pg`) to empirically validate lock 
 ## Validated Scenarios
 
 - [x] **Concurrent Primary Key Conflict on `INSERT` (`proveConcurrentInsertLockConflict`)**
-  - **`pg_locks` Evidence:** Both connections acquire `RowExclusiveLock` (`granted: true`) on `accounts` simultaneously (proving `IX + IX` compatibility), while the second connection blocks waiting for a `ShareLock` (`granted: false`) on the first transaction's `transactionid` until `lock_timeout` triggers.
+  - **`pg_locks` Evidence:** Both connections acquire `RowExclusiveLock` (`granted: true`) on `accounts` simultaneously, while the second connection blocks waiting for a `ShareLock` (`granted: false`) on the first transaction's `transactionid` until `lock_timeout` triggers.
 - [ ] **Shared Read Compatibility (`SELECT ... FOR SHARE`)** (`S + S`)
 - [ ] **Shared Read vs. Write Conflict (`FOR SHARE` vs. `UPDATE`)** (`S vs X`)
 - [ ] **Non-Blocking Reads via MVCC (plain `SELECT` vs. `UPDATE`)**

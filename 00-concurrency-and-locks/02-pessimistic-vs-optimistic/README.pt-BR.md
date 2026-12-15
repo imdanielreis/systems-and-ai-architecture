@@ -4,6 +4,10 @@
 
 Laboratório prático em Node.js (`pg`) para comparar estratégias de controle de concorrência em saques simultâneos na mesma conta bancária, medindo latência, retries e integridade financeira.
 
+Para repetir a configuração do artigo, rode `npm run dev -- --article` nesta pasta. Cada estratégia começa com R$ 1.000, 50 pedidos de R$ 50 e pausa de 50 ms. O tempo termina com o último pedido, mesmo se o monitor ainda estiver consultando os locks. Tempos, retries e saldo sem proteção podem variar.
+
+Use um banco de laboratório. A simulação recria `accounts`. Os testes (`npm test`) criam e removem um esquema próprio.
+
 ## Estratégias Comparadas
 
 - **Sem Lock (`none`):** Demonstra a condição de corrida (*Lost Update*) quando múltiplas transações leem o mesmo saldo simultaneamente e sobrescrevem umas às outras.
@@ -41,3 +45,11 @@ Laboratório prático em Node.js (`pg`) para comparar estratégias de controle d
    # ou para rodar o benchmark comparativo completo:
    npm run benchmark
    ```
+
+### Como ler o benchmark
+
+Rode `npm run benchmark -- --rounds=5` para fazer um aquecimento e cinco rodadas. Cada rodada abre um pool de 20 conexões. As estratégias recebem a mesma sequência de contas por worker. A ordem em que os pedidos chegam ao banco varia.
+
+O pessimista usa `lock_timeout` de 3 s na transação. O otimista permite uma tentativa inicial e até 100 novas tentativas. O benchmark também roda uma variante que espera de 0 a 2 ms no primeiro conflito e dobra o teto a cada conflito até 50 ms. O playground e o comando do artigo mantêm a tentativa imediata.
+
+Confira `falhas` junto com `saldoIntegro`. O saldo e a versão podem bater com os saques aprovados mesmo se alguns pedidos esgotarem as tentativas. Veja os [resultados e a decisão no ADR-001](../../05-architecture-rfcs-adrs/ADR-001-concurrency-control-account-balances.md).

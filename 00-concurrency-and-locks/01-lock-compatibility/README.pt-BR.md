@@ -4,6 +4,10 @@
 
 Laboratório prático em Node.js puro (`pg`) para validar a matriz de compatibilidade de locks, bloqueios de intenção (_Intent Locks_) e comportamento transacional diretamente nas views internas do banco (`pg_locks`).
 
+A matriz é uma analogia. No PostgreSQL, o nome do modo de tabela é `RowExclusiveLock`. No playground, escolha dois INSERTs na mesma chave e `lock_timeout` de 1.000 ms. Com 300 ms de espera, o COMMIT de conn1 provoca chave duplicada e o ROLLBACK deixa conn2 inserir. Com 1.500 ms, conn2 atinge o timeout. Compare o XID nas duas linhas e procure o PID de conn1 em `blocked_by`.
+
+Use um banco de laboratório. A simulação recria `accounts`. Os testes (`npm test`) criam e removem um esquema próprio.
+
 ## Modelo Conceitual
 
 ### Tipos de Bloqueios e Nuances MVCC
@@ -29,7 +33,7 @@ Laboratório prático em Node.js puro (`pg`) para validar a matriz de compatibil
 ## Cenários Validados
 
 - [x] **Conflito de Chave Primária em `INSERT` Simultâneo (`proveConcurrentInsertLockConflict`)**
-  - **Evidência na `pg_locks`:** Ambas as conexões adquirem `RowExclusiveLock` (`granted: true`) na tabela `accounts` simultaneamente (provando compatibilidade `IX + IX`), enquanto a segunda conexão fica bloqueada aguardando `ShareLock` (`granted: false`) no `transactionid` da primeira até estourar o `lock_timeout`.
+  - **Evidência na `pg_locks`:** Ambas as conexões adquirem `RowExclusiveLock` (`granted: true`) na tabela `accounts` simultaneamente, enquanto a segunda conexão fica bloqueada aguardando `ShareLock` (`granted: false`) no `transactionid` da primeira até estourar o `lock_timeout`.
 - [ ] **Compatibilidade de Leitura Compartilhada (`SELECT ... FOR SHARE`)** (`S + S`)
 - [ ] **Conflito Leitura Compartilhada vs. Escrita (`FOR SHARE` vs. `UPDATE`)** (`S vs X`)
 - [ ] **Leitura Não-Bloqueante via MVCC (`SELECT` comum vs. `UPDATE`)**

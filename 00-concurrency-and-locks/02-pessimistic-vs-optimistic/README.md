@@ -4,6 +4,10 @@
 
 Hands-on laboratory built with Node.js (`pg`) to compare concurrency control strategies under simultaneous bank withdrawals on the same account, measuring throughput, retries, and data integrity.
 
+Run `npm run dev -- --article` here to try all four strategies with a starting balance of 1,000, 50 requests for 50 each and a 50 ms delay. Timing ends with the last request even if monitoring is still running. Times, retries and the unprotected balance can vary.
+
+Use a dedicated lab database. The simulation recreates `accounts`. Integration tests (`npm test`) create and remove their own schema.
+
 ## Strategies Compared
 
 - **No Lock (`none`):** Demonstrates the *Lost Update* race condition when multiple transactions read the same balance concurrently and overwrite each other.
@@ -41,3 +45,11 @@ Hands-on laboratory built with Node.js (`pg`) to compare concurrency control str
    # or run the full strategy benchmark:
    npm run benchmark
    ```
+
+### Reading the benchmark
+
+Run `npm run benchmark -- --rounds=5` for one warm-up and five measured rounds. Each round opens a pool of 20 connections. Every strategy receives the same account sequence per worker. Scheduling varies between runs.
+
+The pessimistic transaction sets a local 3 s lock timeout. Optimistic updates allow one initial attempt and up to 100 retries. The benchmark also tests randomized backoff starting at 0–2 ms and doubling the upper bound up to 50 ms. The playground and article command keep immediate retries.
+
+Read `falhas` alongside `saldoIntegro`. Balances and versions can match successful debits even when some requests exhaust their retries. See [ADR-001](../../05-architecture-rfcs-adrs/ADR-001-concurrency-control-account-balances.md) for the measurements and decision.
