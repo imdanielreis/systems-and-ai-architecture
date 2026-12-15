@@ -225,6 +225,8 @@ function renderResults(result) {
       tr.innerHTML = `
         <td>${row.pid}</td>
         <td>${row.locktype}</td>
+        <td>${row.transactionid ?? "—"}</td>
+        <td>${row.blocked_by?.join(", ") || "—"}</td>
         <td>${row.table_name ?? "null"}</td>
         <td>${row.mode}</td>
         <td class="${row.granted ? "badge-true" : "badge-false"}">${row.granted}</td>
