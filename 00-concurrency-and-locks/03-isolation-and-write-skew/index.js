@@ -5,6 +5,8 @@ async function main() {
   await database.dropTable();
   await database.createTable();
   await postgresAccountModel.initialShift();
+  await postgresAccountModel.leaveWork("read_committed");
+  await postgresAccountModel.leaveWork("repeatable_read");
 }
 
 main().catch((error) => {
