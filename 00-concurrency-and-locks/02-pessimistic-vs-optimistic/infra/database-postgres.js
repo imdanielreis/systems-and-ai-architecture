@@ -7,7 +7,6 @@ async function query(queryObject) {
     client = await getNewClient();
 
     const result = await client.query(queryObject);
-    console.log("inseriu");
     return result;
   } catch (error) {
     const serviceErrorObject = new Error(
