@@ -7,6 +7,7 @@ async function main() {
   await postgresAccountModel.initialShift();
   await postgresAccountModel.leaveWork("read_committed");
   await postgresAccountModel.leaveWork("repeatable_read");
+  await postgresAccountModel.leaveWork("serializable");
 }
 
 main().catch((error) => {

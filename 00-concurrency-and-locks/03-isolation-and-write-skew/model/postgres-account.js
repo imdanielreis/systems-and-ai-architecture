@@ -32,18 +32,24 @@ async function leave(client, id) {
 }
 
 async function leaveWork(isolationLevel) {
+  const sqlLevel = ISOLATION_LEVELS[isolationLevel];
+
+  if (!sqlLevel) {
+    throw new Error(`Nível de isolamento inválido: ${isolationLevel}`);
+  }
+
   const conn1 = await database.getNewClient();
   const conn2 = await database.getNewClient();
   const monitor = await database.getNewClient();
 
   const shiftId = 1;
 
-  try {
-    const sqlLevel = ISOLATION_LEVELS[isolationLevel];
-    if (!sqlLevel) {
-      throw new Error(`Nível de isolamento inválido: ${isolationLevel}`);
-    }
+  let updatedConn1 = false;
+  let updatedConn2 = false;
+  let removedByConn1 = false;
+  let removedByConn2 = false;
 
+  try {
     await conn1.query(`BEGIN ISOLATION LEVEL ${sqlLevel}`);
     await conn2.query(`BEGIN ISOLATION LEVEL ${sqlLevel}`);
 
@@ -78,18 +84,42 @@ async function leaveWork(isolationLevel) {
 
     if (rows1.length > 1) {
       const leaveConn1 = await leave(conn1, rows1[0]?.id);
-      console.log("Removido do plantão conn1: ", leaveConn1.rowCount === 1);
+      console.log(
+        "Pendente para saída do plantão conn1: ",
+        leaveConn1.rowCount === 1,
+      );
+      updatedConn1 = leaveConn1.rowCount === 1;
     }
 
     if (rows2.length > 1) {
       const leaveConn2 = await leave(conn2, rows2[1]?.id);
-      console.log("Removido do plantão conn2: ", leaveConn2.rowCount === 1);
+      console.log(
+        "Pendente para saída do plantão do plantão conn2: ",
+        leaveConn2.rowCount === 1,
+      );
+      updatedConn2 = leaveConn2.rowCount === 1;
     }
 
     await conn1.query("COMMIT");
-    await conn2.query("COMMIT");
+    removedByConn1 = updatedConn1;
 
-    await monitor.query("BEGIN");
+    console.log(`COMMIT conn1 | removido do plantão (id 1): ${removedByConn1}`);
+
+    try {
+      await conn2.query("COMMIT");
+      removedByConn2 = updatedConn2;
+      console.log(
+        `COMMIT conn2 | removido do plantão (id 2): ${removedByConn1}`,
+      );
+    } catch (error) {
+      if (error.code === "40001") {
+        removedByConn2 = false;
+        await conn2.query("ROLLBACK").catch(() => {});
+        console.log(`[40001] conn2 abortada pelo PostgreSQL: ${error.message}`);
+      } else {
+        throw error;
+      }
+    }
 
     const { rows } = await monitor.query(
       "SELECT COUNT(*) AS count FROM professionals WHERE currently_on_duty = $1 AND shift_id = $2",
@@ -102,22 +132,18 @@ async function leaveWork(isolationLevel) {
     if (activeCount === 0) {
       console.log(
         isolationLevel,
-        "Ambas leram o mesmo estado inicial",
+        " Cada transação validou o mesmo snapshot",
         rows1.length,
         ", mas atualizou linhas diferentes",
         rows1[0]?.id,
-        "e",
+        ", ",
         rows2[1]?.id,
         ". Como não houve conflito na mesma linha, ambos os commits passaram e o hospital ficou sem médicos :(",
       );
     }
-
-    await monitor.query("COMMIT");
   } catch (error) {
     await conn1.query("ROLLBACK").catch(() => {});
-    await conn2.query("ROLLBACK").catch(() => {});
     await monitor.query("ROLLBACK").catch(() => {});
-
     throw error;
   } finally {
     await conn1.end();
