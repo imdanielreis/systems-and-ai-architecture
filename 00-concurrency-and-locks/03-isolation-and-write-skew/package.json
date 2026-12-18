@@ -1,0 +1,15 @@
+{
+  "name": "03-isolation-and-write-skew",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file=../../.env.development index.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}
