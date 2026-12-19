@@ -24,6 +24,7 @@ export async function pessimisticProfessional({
   const conn1Locked = createSignal();
   const conn2AboutToLock = createSignal();
   const snapshotTaken = createSignal();
+  const failures = [];
   let conn1Failed = false;
   let removedByConn1 = false;
   let removedByConn2 = false;
@@ -93,6 +94,7 @@ export async function pessimisticProfessional({
       return true;
     } catch (error) {
       await client.query("ROLLBACK").catch(() => {});
+      failures.push(error.code ?? "ERROR");
       log(`[${name}] Erro: ${error.code} ${error.message}`);
       timeline.push({
         label: `${name} (${pid})`,
@@ -191,6 +193,8 @@ export async function pessimisticProfessional({
       activeCount,
       minOnDuty,
       hasAnomaly,
+      failedCount: failures.length,
+      timeoutCount: failures.filter((code) => code === "55P03").length,
       removedByConn1,
       removedByConn2,
       hasSIReadLock: false,

@@ -269,6 +269,7 @@ export async function runContentionBenchmark({
       activeCount,
       minOnDuty,
       hasAnomaly,
+      failedCount: workerResults.filter((w) => w.errorCode).length,
       removedCount,
       refusedCount,
       exceededRetriesCount,
