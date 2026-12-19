@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node --env-file=../../.env.development index.js",
+    "benchmark": "node --env-file=../../.env.development benchmark.js",
     "test": "node --env-file=../../.env.development --test"
   },
   "keywords": [],
