@@ -1,0 +1,142 @@
+{
+  "environment": {
+    "version": "PostgreSQL 16.0 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 12.2.1_git20220924-r10) 12.2.1 20220924, 64-bit",
+    "deadlock_timeout": "1s",
+    "node": "v26.8.1"
+  },
+  "rounds": 30,
+  "workers": 5,
+  "count": 3,
+  "thinkTimeMs": 100,
+  "maxRetries": 5,
+  "monitor": 0,
+  "requests": [
+    {
+      "from": 1,
+      "to": 2,
+      "cents": 6000
+    },
+    {
+      "from": 2,
+      "to": 3,
+      "cents": 7000
+    },
+    {
+      "from": 3,
+      "to": 1,
+      "cents": 8000
+    },
+    {
+      "from": 1,
+      "to": 3,
+      "cents": 9000
+    },
+    {
+      "from": 2,
+      "to": 1,
+      "cents": 5000
+    }
+  ],
+  "summary": [
+    {
+      "strategy": "conditional",
+      "ordered": false,
+      "requests": 150,
+      "commits": 124,
+      "refused": 26,
+      "failures": 0,
+      "invalidRounds": 0,
+      "p50Ms": 1115,
+      "p95Ms": 1323,
+      "p99Ms": 3320,
+      "meanBatchMs": 1390.5333333333333,
+      "commitsPerSecond": 2.97248058298974,
+      "deadlocks": 69,
+      "deadlocksPerAttempt": 0.3150684931506849,
+      "retriesPerRequest": 0.46,
+      "backoffMs": 4872,
+      "peakSampledWaitMs": null,
+      "snapshotsWithCycle": null
+    },
+    {
+      "strategy": "conditional",
+      "ordered": true,
+      "requests": 150,
+      "commits": 119,
+      "refused": 31,
+      "failures": 0,
+      "invalidRounds": 0,
+      "p50Ms": 210,
+      "p95Ms": 422,
+      "p99Ms": 424,
+      "meanBatchMs": 376.1333333333333,
+      "commitsPerSecond": 10.54590570719603,
+      "deadlocks": 0,
+      "deadlocksPerAttempt": 0,
+      "retriesPerRequest": 0,
+      "backoffMs": 0,
+      "peakSampledWaitMs": null,
+      "snapshotsWithCycle": null
+    },
+    {
+      "strategy": "separate",
+      "ordered": false,
+      "requests": 150,
+      "commits": 126,
+      "refused": 24,
+      "failures": 0,
+      "invalidRounds": 0,
+      "p50Ms": 1323,
+      "p95Ms": 4298,
+      "p99Ms": 4520,
+      "meanBatchMs": 2255.7,
+      "commitsPerSecond": 1.8619497273573613,
+      "deadlocks": 102,
+      "deadlocksPerAttempt": 0.40476190476190477,
+      "retriesPerRequest": 0.68,
+      "backoffMs": 7750,
+      "peakSampledWaitMs": null,
+      "snapshotsWithCycle": null
+    },
+    {
+      "strategy": "separate",
+      "ordered": true,
+      "requests": 150,
+      "commits": 125,
+      "refused": 25,
+      "failures": 0,
+      "invalidRounds": 0,
+      "p50Ms": 215,
+      "p95Ms": 428,
+      "p99Ms": 431,
+      "meanBatchMs": 426.06666666666666,
+      "commitsPerSecond": 9.779377249256767,
+      "deadlocks": 0,
+      "deadlocksPerAttempt": 0,
+      "retriesPerRequest": 0,
+      "backoffMs": 0,
+      "peakSampledWaitMs": null,
+      "snapshotsWithCycle": null
+    },
+    {
+      "strategy": "single",
+      "ordered": true,
+      "requests": 150,
+      "commits": 131,
+      "refused": 19,
+      "failures": 0,
+      "invalidRounds": 0,
+      "p50Ms": 216,
+      "p95Ms": 530,
+      "p99Ms": 532,
+      "meanBatchMs": 462.9,
+      "commitsPerSecond": 9.433282926478,
+      "deadlocks": 0,
+      "deadlocksPerAttempt": 0,
+      "retriesPerRequest": 0,
+      "backoffMs": 0,
+      "peakSampledWaitMs": null,
+      "snapshotsWithCycle": null
+    }
+  ]
+}
