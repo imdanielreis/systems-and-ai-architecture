@@ -32,6 +32,12 @@ async function leave(client, id) {
 }
 
 async function resetShift(client, shiftId) {
+  console.log(
+    "\n",
+    " ==================================================================================== ",
+    " ==================================================================================== ",
+  );
+
   await client.query(
     "UPDATE professionals SET currently_on_duty = $1 WHERE shift_id = $2",
     [true, shiftId],
@@ -47,7 +53,7 @@ async function countActiveProfessionalOnShift(client, shiftId) {
   return Number(rows[0].count);
 }
 
-async function selectActiveProfessionalOnShift(
+async function selectActiveProfessionalsOnShift(
   client,
   shiftId,
   { forUpdate = false } = {},
@@ -58,14 +64,7 @@ async function selectActiveProfessionalOnShift(
     [true, shiftId],
   );
 
-  if (!rows.length) return null;
-  const result = {
-    id: rows[0]?.id ?? null,
-    name: rows[0]?.name ?? null,
-    length: rows.length,
-  };
-
-  return result;
+  return rows;
 }
 
 async function runWriteSkewScenario(
@@ -99,38 +98,43 @@ async function runWriteSkewScenario(
 
     await conn1.query(`BEGIN ISOLATION LEVEL ${sqlLevel}`);
     await conn2.query(`BEGIN ISOLATION LEVEL ${sqlLevel}`);
+    await conn1.query("SET LOCAL lock_timeout = '3000ms'");
+    await conn2.query("SET LOCAL lock_timeout = '3000ms'");
 
     console.log(
       `\n[${sqlLevel}] Cenário: Write Skew (turno ${shiftId}, mínimo exigido: ${minOnDuty})`,
     );
 
-    const conn1Result = await selectActiveProfessionalOnShift(conn1, shiftId);
-    const conn2Result = await selectActiveProfessionalOnShift(conn2, shiftId);
+    const rows1 = await selectActiveProfessionalsOnShift(conn1, shiftId);
+    const rows2 = await selectActiveProfessionalsOnShift(conn2, shiftId);
+
+    const doctor1 = rows1[0] ?? null;
+    const doctor2 = rows2[1] ?? rows2[0] ?? null;
 
     console.log(
-      `Ativos vistos por conn1: ${conn1Result.length} | alvo id: ${conn1Result.id} - ${conn1Result.name}`,
+      `Ativos vistos por conn1: ${rows1.length} | alvo id: ${doctor1?.id ?? null} - ${doctor1?.name ?? null}`,
     );
     console.log(
-      `Ativos vistos por conn2: ${conn2Result.length} | alvo id: ${conn2Result.id} - ${conn2Result.name}`,
+      `Ativos vistos por conn2: ${rows2.length} | alvo id: ${doctor2?.id ?? null} - ${doctor2?.name ?? null}`,
     );
 
-    if (conn1Result.length > minOnDuty && conn1Result.id !== undefined) {
-      const res1 = await leave(conn1, conn1Result.id);
+    if (rows1.length > minOnDuty && doctor1) {
+      const res1 = await leave(conn1, doctor1.id);
       updatedConn1 = res1.rowCount === 1;
       console.log(
-        `UPDATE pendente (conn1, id ${conn1Result.id} - ${conn1Result.name}): rowCount=${res1.rowCount} (aguardando COMMIT)`,
+        `UPDATE pendente (conn1, id ${doctor1.id} - ${doctor1.name}): rowCount=${res1.rowCount} (aguardando COMMIT)`,
       );
     }
 
     if (
-      conn2Result.length > minOnDuty &&
-      conn2Result.id !== undefined &&
-      conn2Result.id !== conn1Result.id
+      rows2.length > minOnDuty &&
+      doctor2 &&
+      (!doctor1 || doctor2.id !== doctor1.id)
     ) {
-      const res2 = await leave(conn2, conn2Result.id);
+      const res2 = await leave(conn2, doctor2.id);
       updatedConn2 = res2.rowCount === 1;
       console.log(
-        `UPDATE pendente (conn2, id ${conn2Result.id} - ${conn2Result.name}): rowCount=${res2.rowCount} (aguardando COMMIT)`,
+        `UPDATE pendente (conn2, id ${doctor2.id} - ${doctor2.name}): rowCount=${res2.rowCount} (aguardando COMMIT)`,
       );
     }
 
@@ -146,14 +150,14 @@ async function runWriteSkewScenario(
     await conn1.query("COMMIT");
     removedByConn1 = updatedConn1;
     console.log(
-      `COMMIT conn1 | removido do plantão (id ${conn1Result.id} - ${conn1Result.name}): ${removedByConn1}`,
+      `COMMIT conn1 | removido do plantão (id ${doctor1?.id ?? null} - ${doctor1?.name ?? null}): ${removedByConn1}`,
     );
 
     try {
       await conn2.query("COMMIT");
       removedByConn2 = updatedConn2;
       console.log(
-        `COMMIT conn2 | removido do plantão (id ${conn2Result.id} - ${conn2Result.name}): ${removedByConn2}`,
+        `COMMIT conn2 | removido do plantão (id ${doctor2?.id ?? null} - ${doctor2?.name ?? null}): ${removedByConn2}`,
       );
     } catch (error) {
       if (error.code === "40001") {
@@ -161,7 +165,7 @@ async function runWriteSkewScenario(
         removedByConn2 = false;
         await conn2.query("ROLLBACK").catch(() => {});
         console.log(
-          `[40001] ROLLBACK conn2 | id ${conn2Result.id} - ${conn2Result.name} não foi removido (permaneceu no plantão): ${error.message}`,
+          `[40001] ROLLBACK conn2 | id ${doctor2?.id ?? null} - ${doctor2?.name ?? null} não foi removido (permaneceu no plantão): ${error.message}`,
         );
       } else {
         throw error;
@@ -175,7 +179,7 @@ async function runWriteSkewScenario(
 
     if (hasAnomaly) {
       console.log(
-        `[WRITE SKEW DETECTADO · ${sqlLevel}] conn1 leu ${rows1.length} e conn2 leu ${rows2.length} ativos, mas atualizaram linhas diferentes (${doctor1Id} - ${doctor1Name} e ${doctor2Id} - ${doctor2Name}). Sem conflito na mesma linha, ambos os commits passaram e o mínimo (${minOnDuty}) foi violado.`,
+        `[WRITE SKEW DETECTADO · ${sqlLevel}] conn1 leu ${rows1.length} e conn2 leu ${rows2.length} ativos, mas atualizaram linhas diferentes (${doctor1?.id ?? null} - ${doctor1?.name ?? null} e ${doctor2?.id ?? null} - ${doctor2?.name ?? null}). Sem conflito na mesma linha, ambos os commits passaram e o mínimo (${minOnDuty}) foi violado.`,
       );
     } else if (serializationError) {
       console.log(
@@ -248,20 +252,21 @@ async function pessimisticProfessional() {
 
       beforeLockAttempt?.();
 
-      const { rows } = await client.query(
-        "SELECT id, name FROM professionals WHERE currently_on_duty = $1 AND shift_id = $2 ORDER BY id FOR UPDATE",
-        [true, shiftId],
+      const activeRows = await selectActiveProfessionalsOnShift(
+        client,
+        shiftId,
+        { forUpdate: true },
       );
 
-      console.log(`[${name}] lock adquirido:`, rows);
+      console.log(`[${name}] lock adquirido:`, activeRows);
       onLockAcquired?.();
 
       if (waitBeforeCommit) {
         await waitBeforeCommit();
       }
 
-      const stillActive = rows.some((row) => row.id === doctorId);
-      if (rows.length <= minOnDuty || !stillActive) {
+      const stillActive = activeRows.some((row) => row.id === doctorId);
+      if (activeRows.length <= minOnDuty || !stillActive) {
         await client.query("ROLLBACK");
         console.log(
           `[${name}] saída recusada pela regra (mínimo: ${minOnDuty})`,
