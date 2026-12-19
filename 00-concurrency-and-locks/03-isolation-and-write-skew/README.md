@@ -4,13 +4,14 @@
 
 Hands-on Node.js (`pg`) lab demonstrating the **Write Skew** anomaly in PostgreSQL across isolation levels and comparing two protections: `SERIALIZABLE` (SSI / `SQLSTATE 40001`) and pessimistic row locking (`SELECT ... FOR UPDATE`).
 
-Use a lab database. Running the experiment recreates the `shifts` and `professionals` tables.
+Use a lab database with permission to create schemas. Each run creates a dedicated schema and drops it on completion.
 
 ## Scenarios Compared
 
 - **`READ COMMITTED`:** Each query sees the latest committed snapshot. Both transactions read 2 active doctors on duty and update **different** rows (`Ana` and `Bruno`). Both commits succeed, leaving 0 doctors on duty (violating `minOnDuty = 1`).
-- **`REPEATABLE READ` (Snapshot Isolation):** Both transactions operate on the same frozen snapshot, but PostgreSQL only checks write-write conflicts on the **same** row. Disjoint updates still commit and produce Write Skew.
-- **`SERIALIZABLE` (SSI):** Tracks predicate read locks (`SIReadLock`, visible in `pg_locks` before `COMMIT` when filtering `locktype IN ('relation', 'transactionid', 'tuple', 'page')`). When `conn2` attempts to commit, PostgreSQL detects the read-write dependency cycle and aborts it with `SQLSTATE 40001`.
+- **`REPEATABLE READ`:** Each transaction sees two doctors in its own snapshot and updates a different row.
+- **`SERIALIZABLE`:** We observed `SIReadLock` and a `40001` at Bruno’s commit. Other schedules can fail earlier or on a different connection.
+- **Shift lock:** All writers lock the same row in `shifts` before reading the roster in a separate `READ COMMITTED` statement.
 - **`READ COMMITTED + SELECT ... FOR UPDATE`:** Acquires row locks in deterministic `ORDER BY id` order. `conn2` blocks until `conn1` commits, re-evaluates the query with the updated state (1 active doctor left), and rolls back by business rule without needing `40001` retries.
 
 ## How to Run
@@ -42,12 +43,11 @@ Use a lab database. Running the experiment recreates the `shifts` and `professio
    npm run dev
    ```
 
-## Measured Contention Result (30 Concurrent Workers)
+## Tests and benchmark
 
-In the Lab 03 contention benchmark (`workers = 30`, `minOnDuty = 1`, `holdMs = 0`):
+Run `npm test` and `npm run benchmark -- 30 30 30 0 1 1` here. Arguments are rounds, workers, doctors per shift, simulated delay in ms, shifts and warm pool (1 or 0). Each worker targets a distinct doctor. Keep 30 doctors fixed and vary workers from 2 to 30.
 
-- **`READ COMMITTED + SELECT ... FOR UPDATE`:** `p95 = 56 ms` (ordered queue inside PostgreSQL; each worker runs once with no discarded work).
-- **`SERIALIZABLE` (SSI + `40001` retry):** `p95 = 142 ms` (~2.5x higher tail latency due to `40001` aborts, discarded work, and jittered backoff).
+The terminal chart compares p95. JSON includes all-request percentiles, burst throughput, refusals, failures, retries and scheduled backoff. Technical failures or anomalies set exit code 1. See [local measurements](docs/benchmark.json) and the ADR below. The two-worker playground demo deliberately waits to inspect locks. Use the benchmark for timing.
 
 ## Architecture & Documentation
 
