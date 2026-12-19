@@ -1,4 +1,5 @@
 import database from "../infra/database-postgres.js";
+import { createSignal, sleep } from "./async-helpers.js";
 import { ISOLATION_LEVELS } from "./isolation-levels.js";
 
 async function initialShift() {
@@ -214,18 +215,6 @@ async function runWriteSkewScenario(
   } finally {
     await Promise.allSettled([conn1.end(), conn2.end(), monitor.end()]);
   }
-}
-
-function createSignal() {
-  let resolve;
-  const promise = new Promise((r) => {
-    resolve = r;
-  });
-  return { promise, resolve };
-}
-
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 async function pessimisticProfessional() {
