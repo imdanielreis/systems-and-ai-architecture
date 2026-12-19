@@ -1,0 +1,622 @@
+
+=== AMBIENTE ===
+{
+  executedAt: '2026-12-19T22:28:18.310Z',
+  nodeVersion: 'v22.24.0',
+  pg_version: 'PostgreSQL 16.0 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 12.2.1_git20220924-r10) 12.2.1 20220924, 64-bit',
+  deadlock_timeout: '1s',
+  lock_timeout: '0',
+  default_isolation: 'read committed',
+  max_connections: '100'
+}
+
+================================================================================
+CENÁRIO: 1A. 2 transferências | lockOrdering: false | retry: 5
+================================================================================
+Início das contas: [
+  { id: 1, balance: '100.00', name: 'Alice', version: 1 },
+  { id: 2, balance: '100.00', name: 'Bruno', version: 1 },
+  { id: 3, balance: '100.00', name: 'Karla', version: 1 }
+]
+
+[MONITOR @ 112ms] CICLO DETECTADO (provável deadlock antes do 40P01):
+┌─────────┬─────────────┬────────────────┬───────────────┬─────────────────┬─────────────────┬──────────────┬─────────────────┬────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids │ blocked_by_apps │ locktype        │ waiting_mode │ wait_event      │ waiting_query                                              │
+├─────────┼─────────────┼────────────────┼───────────────┼─────────────────┼─────────────────┼──────────────┼─────────────────┼────────────────────────────────────────────────────────────┤
+│ 0       │ 28980       │ 'tx 1->2 (10)' │ [ 28981 ]     │ 'tx 2->1 (50)'  │ 'transactionid' │ 'ShareLock'  │ 'transactionid' │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2' │
+│ 1       │ 28981       │ 'tx 2->1 (50)' │ [ 28980 ]     │ 'tx 1->2 (10)'  │ 'transactionid' │ 'ShareLock'  │ 'transactionid' │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2' │
+└─────────┴─────────────┴────────────────┴───────────────┴─────────────────┴─────────────────┴──────────────┴─────────────────┴────────────────────────────────────────────────────────────┘
+Deadlock (40P01) em 2 -> 1. Re-tentativa 1/5 em 53ms
+Fim das contas: [
+  { id: 1, balance: '140.00', name: 'Alice', version: 1 },
+  { id: 2, balance: '60.00', name: 'Bruno', version: 1 },
+  { id: 3, balance: '100.00', name: 'Karla', version: 1 }
+]
+{
+  maxRetries: 5,
+  baseDelayMs: 50,
+  lockOrdering: false,
+  monitorLocks: true,
+  monitorIntervalMs: 100,
+  skipAppBalanceCheck: false,
+  lockSnapshots: 1,
+  cyclesObserved: 1,
+  initialTotal: '300.00',
+  finalTotal: '300.00',
+  totalPreserved: true
+}
+[TEMPO DE PAREDE DO CENÁRIO] 1303ms
+
+================================================================================
+CENÁRIO: 1B. 2 transferências | lockOrdering: true | retry: 5
+================================================================================
+Início das contas: [
+  { id: 1, balance: '100.00', name: 'Alice', version: 1 },
+  { id: 2, balance: '100.00', name: 'Bruno', version: 1 },
+  { id: 3, balance: '100.00', name: 'Karla', version: 1 }
+]
+
+[MONITOR @ 6ms] Fila linear de bloqueio:
+┌─────────┬─────────────┬────────────────┬───────────────┬─────────────────┬─────────────────┬──────────────┬─────────────────┬────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids │ blocked_by_apps │ locktype        │ waiting_mode │ wait_event      │ waiting_query                                              │
+├─────────┼─────────────┼────────────────┼───────────────┼─────────────────┼─────────────────┼──────────────┼─────────────────┼────────────────────────────────────────────────────────────┤
+│ 0       │ 28984       │ 'tx 1->2 (10)' │ [ 28985 ]     │ 'tx 2->1 (50)'  │ 'transactionid' │ 'ShareLock'  │ 'transactionid' │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2' │
+└─────────┴─────────────┴────────────────┴───────────────┴─────────────────┴─────────────────┴──────────────┴─────────────────┴────────────────────────────────────────────────────────────┘
+Fim das contas: [
+  { id: 1, balance: '140.00', name: 'Alice', version: 1 },
+  { id: 2, balance: '60.00', name: 'Bruno', version: 1 },
+  { id: 3, balance: '100.00', name: 'Karla', version: 1 }
+]
+{
+  maxRetries: 5,
+  baseDelayMs: 50,
+  lockOrdering: true,
+  monitorLocks: true,
+  monitorIntervalMs: 100,
+  skipAppBalanceCheck: false,
+  lockSnapshots: 1,
+  cyclesObserved: 0,
+  initialTotal: '300.00',
+  finalTotal: '300.00',
+  totalPreserved: true
+}
+[TEMPO DE PAREDE DO CENÁRIO] 253ms
+
+================================================================================
+CENÁRIO: 1C. 2 transferências | lockOrdering: false | retry: 0 (prova falha sem retry)
+================================================================================
+Início das contas: [
+  { id: 1, balance: '100.00', name: 'Alice', version: 1 },
+  { id: 2, balance: '100.00', name: 'Bruno', version: 1 },
+  { id: 3, balance: '100.00', name: 'Karla', version: 1 }
+]
+
+[MONITOR @ 111ms] CICLO DETECTADO (provável deadlock antes do 40P01):
+┌─────────┬─────────────┬────────────────┬───────────────┬─────────────────┬─────────────────┬──────────────┬─────────────────┬────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids │ blocked_by_apps │ locktype        │ waiting_mode │ wait_event      │ waiting_query                                              │
+├─────────┼─────────────┼────────────────┼───────────────┼─────────────────┼─────────────────┼──────────────┼─────────────────┼────────────────────────────────────────────────────────────┤
+│ 0       │ 28987       │ 'tx 1->2 (10)' │ [ 28988 ]     │ 'tx 2->1 (50)'  │ 'transactionid' │ 'ShareLock'  │ 'transactionid' │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2' │
+│ 1       │ 28988       │ 'tx 2->1 (50)' │ [ 28987 ]     │ 'tx 1->2 (10)'  │ 'transactionid' │ 'ShareLock'  │ 'transactionid' │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2' │
+└─────────┴─────────────┴────────────────┴───────────────┴─────────────────┴─────────────────┴──────────────┴─────────────────┴────────────────────────────────────────────────────────────┘
+Deadlock (40P01) persistiu após 1 tentativa(s) (1 -> 2)
+[ERRO CAPTURADO] 40P01: deadlock detected
+[TEMPO DE PAREDE DO CENÁRIO] 1145ms
+
+================================================================================
+CENÁRIO: 2A. 5 transferências (UPDATE direto) | lockOrdering: false | retry: 5
+================================================================================
+Início das contas: [
+  { id: 1, balance: '100.00', name: 'Alice', version: 1 },
+  { id: 2, balance: '100.00', name: 'Bruno', version: 1 },
+  { id: 3, balance: '100.00', name: 'Karla', version: 1 }
+]
+
+[MONITOR @ 7ms] Fila linear de bloqueio:
+┌─────────┬─────────────┬────────────────┬───────────────┬─────────────────┬─────────────────┬──────────────┬─────────────────┬──────────────────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids │ blocked_by_apps │ locktype        │ waiting_mode │ wait_event      │ waiting_query                                                            │
+├─────────┼─────────────┼────────────────┼───────────────┼─────────────────┼─────────────────┼──────────────┼─────────────────┼──────────────────────────────────────────────────────────────────────────┤
+│ 0       │ 28993       │ 'tx 1->3 (90)' │ [ 28990 ]     │ 'tx 1->2 (60)'  │ 'transactionid' │ 'ShareLock'  │ 'transactionid' │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+│ 1       │ 28994       │ 'tx 2->1 (50)' │ [ 28991 ]     │ 'tx 2->3 (70)'  │ 'transactionid' │ 'ShareLock'  │ 'transactionid' │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+└─────────┴─────────────┴────────────────┴───────────────┴─────────────────┴─────────────────┴──────────────┴─────────────────┴──────────────────────────────────────────────────────────────────────────┘
+
+[MONITOR @ 114ms] CICLO DETECTADO (provável deadlock antes do 40P01):
+┌─────────┬─────────────┬────────────────┬───────────────┬─────────────────┬─────────────────┬─────────────────┬─────────────────┬──────────────────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids │ blocked_by_apps │ locktype        │ waiting_mode    │ wait_event      │ waiting_query                                                            │
+├─────────┼─────────────┼────────────────┼───────────────┼─────────────────┼─────────────────┼─────────────────┼─────────────────┼──────────────────────────────────────────────────────────────────────────┤
+│ 0       │ 28990       │ 'tx 1->2 (60)' │ [ 28994 ]     │ 'tx 2->1 (50)'  │ 'tuple'         │ 'ExclusiveLock' │ 'tuple'         │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+│ 1       │ 28991       │ 'tx 2->3 (70)' │ [ 28992 ]     │ 'tx 3->1 (80)'  │ 'transactionid' │ 'ShareLock'     │ 'transactionid' │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+│ 2       │ 28992       │ 'tx 3->1 (80)' │ [ 28993 ]     │ 'tx 1->3 (90)'  │ 'tuple'         │ 'ExclusiveLock' │ 'tuple'         │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+│ 3       │ 28993       │ 'tx 1->3 (90)' │ [ 28990 ]     │ 'tx 1->2 (60)'  │ 'transactionid' │ 'ShareLock'     │ 'transactionid' │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+│ 4       │ 28994       │ 'tx 2->1 (50)' │ [ 28991 ]     │ 'tx 2->3 (70)'  │ 'transactionid' │ 'ShareLock'     │ 'transactionid' │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+└─────────┴─────────────┴────────────────┴───────────────┴─────────────────┴─────────────────┴─────────────────┴─────────────────┴──────────────────────────────────────────────────────────────────────────┘
+Deadlock (40P01) em 2 -> 1. Re-tentativa 1/5 em 68ms
+
+[MONITOR @ 1066ms] CICLO DETECTADO (provável deadlock antes do 40P01):
+┌─────────┬─────────────┬────────────────┬───────────────┬─────────────────┬─────────────────┬─────────────────┬─────────────────┬──────────────────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids │ blocked_by_apps │ locktype        │ waiting_mode    │ wait_event      │ waiting_query                                                            │
+├─────────┼─────────────┼────────────────┼───────────────┼─────────────────┼─────────────────┼─────────────────┼─────────────────┼──────────────────────────────────────────────────────────────────────────┤
+│ 0       │ 28990       │ 'tx 1->2 (60)' │ [ 28991 ]     │ 'tx 2->3 (70)'  │ 'transactionid' │ 'ShareLock'     │ 'transactionid' │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+│ 1       │ 28991       │ 'tx 2->3 (70)' │ [ 28992 ]     │ 'tx 3->1 (80)'  │ 'transactionid' │ 'ShareLock'     │ 'transactionid' │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+│ 2       │ 28992       │ 'tx 3->1 (80)' │ [ 28993 ]     │ 'tx 1->3 (90)'  │ 'tuple'         │ 'ExclusiveLock' │ 'tuple'         │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+│ 3       │ 28993       │ 'tx 1->3 (90)' │ [ 28990 ]     │ 'tx 1->2 (60)'  │ 'transactionid' │ 'ShareLock'     │ 'transactionid' │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+└─────────┴─────────────┴────────────────┴───────────────┴─────────────────┴─────────────────┴─────────────────┴─────────────────┴──────────────────────────────────────────────────────────────────────────┘
+Deadlock (40P01) em 3 -> 1. Re-tentativa 1/5 em 58ms
+Saldo insuficiente na conta 1 (1 -> 3, valor 90)
+Fim das contas: [
+  { id: 1, balance: '170.00', name: 'Alice', version: 1 },
+  { id: 2, balance: '40.00', name: 'Bruno', version: 1 },
+  { id: 3, balance: '90.00', name: 'Karla', version: 1 }
+]
+┌─────────┬───────────────┬──────────────────────┬───────────┬─────────┬───────────┐
+│ (index) │ transfer      │ status               │ deadlocks │ retries │ elapsedMs │
+├─────────┼───────────────┼──────────────────────┼───────────┼─────────┼───────────┤
+│ 0       │ '1 -> 2 (60)' │ 'COMMITTED'          │ 0         │ 0       │ 1111      │
+│ 1       │ '2 -> 3 (70)' │ 'COMMITTED'          │ 0         │ 0       │ 1110      │
+│ 2       │ '3 -> 1 (80)' │ 'COMMITTED'          │ 1         │ 1       │ 1276      │
+│ 3       │ '1 -> 3 (90)' │ 'INSUFFICIENT_FUNDS' │ 0         │ 0       │ 1111      │
+│ 4       │ '2 -> 1 (50)' │ 'COMMITTED'          │ 1         │ 1       │ 1215      │
+└─────────┴───────────────┴──────────────────────┴───────────┴─────────┴───────────┘
+{
+  maxRetries: 5,
+  baseDelayMs: 50,
+  lockOrdering: false,
+  monitorLocks: true,
+  monitorIntervalMs: 100,
+  skipAppBalanceCheck: false,
+  totalTimeMs: 1276,
+  totalDeadlocks: 2,
+  totalRetries: 2,
+  committed: 4,
+  insufficientFunds: 1,
+  checkViolations: 0,
+  lockSnapshots: 3,
+  cyclesObserved: 2,
+  initialTotal: '300.00',
+  finalTotal: '300.00',
+  totalPreserved: true,
+  hasNegativeBalance: false
+}
+[TEMPO DE PAREDE DO CENÁRIO] 1336ms
+
+================================================================================
+CENÁRIO: 2B. 5 transferências (UPDATE direto) | lockOrdering: true | retry: 5
+================================================================================
+Início das contas: [
+  { id: 1, balance: '100.00', name: 'Alice', version: 1 },
+  { id: 2, balance: '100.00', name: 'Bruno', version: 1 },
+  { id: 3, balance: '100.00', name: 'Karla', version: 1 }
+]
+
+[MONITOR @ 3ms] Fila linear de bloqueio:
+┌─────────┬─────────────┬────────────────┬──────────────────┬──────────────────────────────┬─────────────────┬─────────────────┬─────────────────┬──────────────────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids    │ blocked_by_apps              │ locktype        │ waiting_mode    │ wait_event      │ waiting_query                                                            │
+├─────────┼─────────────┼────────────────┼──────────────────┼──────────────────────────────┼─────────────────┼─────────────────┼─────────────────┼──────────────────────────────────────────────────────────────────────────┤
+│ 0       │ 29004       │ 'tx 3->1 (80)' │ [ 29007 ]        │ 'tx 2->1 (50)'               │ 'tuple'         │ 'ExclusiveLock' │ 'tuple'         │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+│ 1       │ 29005       │ 'tx 1->3 (90)' │ [ 29007, 29004 ] │ 'tx 3->1 (80), tx 2->1 (50)' │ 'tuple'         │ 'ExclusiveLock' │ 'tuple'         │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+│ 2       │ 29007       │ 'tx 2->1 (50)' │ [ 29002 ]        │ 'tx 1->2 (60)'               │ 'transactionid' │ 'ShareLock'     │ 'transactionid' │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+└─────────┴─────────────┴────────────────┴──────────────────┴──────────────────────────────┴─────────────────┴─────────────────┴─────────────────┴──────────────────────────────────────────────────────────────────────────┘
+
+[MONITOR @ 106ms] Fila linear de bloqueio:
+┌─────────┬─────────────┬────────────────┬───────────────┬─────────────────┬─────────────────┬──────────────┬─────────────────┬──────────────────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids │ blocked_by_apps │ locktype        │ waiting_mode │ wait_event      │ waiting_query                                                            │
+├─────────┼─────────────┼────────────────┼───────────────┼─────────────────┼─────────────────┼──────────────┼─────────────────┼──────────────────────────────────────────────────────────────────────────┤
+│ 0       │ 29004       │ 'tx 3->1 (80)' │ [ 29007 ]     │ 'tx 2->1 (50)'  │ 'transactionid' │ 'ShareLock'  │ 'transactionid' │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+│ 1       │ 29005       │ 'tx 1->3 (90)' │ [ 29007 ]     │ 'tx 2->1 (50)'  │ 'transactionid' │ 'ShareLock'  │ 'transactionid' │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+└─────────┴─────────────┴────────────────┴───────────────┴─────────────────┴─────────────────┴──────────────┴─────────────────┴──────────────────────────────────────────────────────────────────────────┘
+Fim das contas: [
+  { id: 1, balance: '80.00', name: 'Alice', version: 1 },
+  { id: 2, balance: '40.00', name: 'Bruno', version: 1 },
+  { id: 3, balance: '180.00', name: 'Karla', version: 1 }
+]
+┌─────────┬───────────────┬─────────────┬───────────┬─────────┬───────────┐
+│ (index) │ transfer      │ status      │ deadlocks │ retries │ elapsedMs │
+├─────────┼───────────────┼─────────────┼───────────┼─────────┼───────────┤
+│ 0       │ '1 -> 2 (60)' │ 'COMMITTED' │ 0         │ 0       │ 105       │
+│ 1       │ '2 -> 3 (70)' │ 'COMMITTED' │ 0         │ 0       │ 104       │
+│ 2       │ '3 -> 1 (80)' │ 'COMMITTED' │ 0         │ 0       │ 313       │
+│ 3       │ '1 -> 3 (90)' │ 'COMMITTED' │ 0         │ 0       │ 417       │
+│ 4       │ '2 -> 1 (50)' │ 'COMMITTED' │ 0         │ 0       │ 209       │
+└─────────┴───────────────┴─────────────┴───────────┴─────────┴───────────┘
+{
+  maxRetries: 5,
+  baseDelayMs: 50,
+  lockOrdering: true,
+  monitorLocks: true,
+  monitorIntervalMs: 100,
+  skipAppBalanceCheck: false,
+  totalTimeMs: 417,
+  totalDeadlocks: 0,
+  totalRetries: 0,
+  committed: 5,
+  insufficientFunds: 0,
+  checkViolations: 0,
+  lockSnapshots: 2,
+  cyclesObserved: 0,
+  initialTotal: '300.00',
+  finalTotal: '300.00',
+  totalPreserved: true,
+  hasNegativeBalance: false
+}
+[TEMPO DE PAREDE DO CENÁRIO] 464ms
+
+================================================================================
+CENÁRIO: 2C. 5 transferências (UPDATE direto) | lockOrdering: false | retry: 0
+================================================================================
+Início das contas: [
+  { id: 1, balance: '100.00', name: 'Alice', version: 1 },
+  { id: 2, balance: '100.00', name: 'Bruno', version: 1 },
+  { id: 3, balance: '100.00', name: 'Karla', version: 1 }
+]
+
+[MONITOR @ 4ms] Fila linear de bloqueio:
+┌─────────┬─────────────┬────────────────┬───────────────┬─────────────────┬─────────────────┬──────────────┬─────────────────┬──────────────────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids │ blocked_by_apps │ locktype        │ waiting_mode │ wait_event      │ waiting_query                                                            │
+├─────────┼─────────────┼────────────────┼───────────────┼─────────────────┼─────────────────┼──────────────┼─────────────────┼──────────────────────────────────────────────────────────────────────────┤
+│ 0       │ 29010       │ 'tx 2->3 (70)' │ [ 29013 ]     │ 'tx 2->1 (50)'  │ 'transactionid' │ 'ShareLock'  │ 'transactionid' │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+│ 1       │ 29012       │ 'tx 1->3 (90)' │ [ 29009 ]     │ 'tx 1->2 (60)'  │ 'transactionid' │ 'ShareLock'  │ 'transactionid' │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+└─────────┴─────────────┴────────────────┴───────────────┴─────────────────┴─────────────────┴──────────────┴─────────────────┴──────────────────────────────────────────────────────────────────────────┘
+
+[MONITOR @ 107ms] CICLO DETECTADO (provável deadlock antes do 40P01):
+┌─────────┬─────────────┬────────────────┬──────────────────┬──────────────────────────────┬─────────────────┬─────────────────┬─────────────────┬──────────────────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids    │ blocked_by_apps              │ locktype        │ waiting_mode    │ wait_event      │ waiting_query                                                            │
+├─────────┼─────────────┼────────────────┼──────────────────┼──────────────────────────────┼─────────────────┼─────────────────┼─────────────────┼──────────────────────────────────────────────────────────────────────────┤
+│ 0       │ 29009       │ 'tx 1->2 (60)' │ [ 29010 ]        │ 'tx 2->3 (70)'               │ 'tuple'         │ 'ExclusiveLock' │ 'tuple'         │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+│ 1       │ 29010       │ 'tx 2->3 (70)' │ [ 29013 ]        │ 'tx 2->1 (50)'               │ 'transactionid' │ 'ShareLock'     │ 'transactionid' │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+│ 2       │ 29011       │ 'tx 3->1 (80)' │ [ 29012 ]        │ 'tx 1->3 (90)'               │ 'tuple'         │ 'ExclusiveLock' │ 'tuple'         │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+│ 3       │ 29012       │ 'tx 1->3 (90)' │ [ 29009 ]        │ 'tx 1->2 (60)'               │ 'transactionid' │ 'ShareLock'     │ 'transactionid' │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+│ 4       │ 29013       │ 'tx 2->1 (50)' │ [ 29012, 29011 ] │ 'tx 3->1 (80), tx 1->3 (90)' │ 'tuple'         │ 'ExclusiveLock' │ 'tuple'         │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+└─────────┴─────────────┴────────────────┴──────────────────┴──────────────────────────────┴─────────────────┴─────────────────┴─────────────────┴──────────────────────────────────────────────────────────────────────────┘
+Deadlock (40P01) persistiu após 1 tentativa(s) (2 -> 3)
+
+[MONITOR @ 1054ms] CICLO DETECTADO (provável deadlock antes do 40P01):
+┌─────────┬─────────────┬────────────────┬──────────────────┬──────────────────────────────┬─────────────────┬─────────────────┬─────────────────┬──────────────────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids    │ blocked_by_apps              │ locktype        │ waiting_mode    │ wait_event      │ waiting_query                                                            │
+├─────────┼─────────────┼────────────────┼──────────────────┼──────────────────────────────┼─────────────────┼─────────────────┼─────────────────┼──────────────────────────────────────────────────────────────────────────┤
+│ 0       │ 29009       │ 'tx 1->2 (60)' │ [ 29013 ]        │ 'tx 2->1 (50)'               │ 'transactionid' │ 'ShareLock'     │ 'transactionid' │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+│ 1       │ 29011       │ 'tx 3->1 (80)' │ [ 29012 ]        │ 'tx 1->3 (90)'               │ 'tuple'         │ 'ExclusiveLock' │ 'tuple'         │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+│ 2       │ 29012       │ 'tx 1->3 (90)' │ [ 29009 ]        │ 'tx 1->2 (60)'               │ 'transactionid' │ 'ShareLock'     │ 'transactionid' │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+│ 3       │ 29013       │ 'tx 2->1 (50)' │ [ 29012, 29011 ] │ 'tx 3->1 (80), tx 1->3 (90)' │ 'tuple'         │ 'ExclusiveLock' │ 'tuple'         │ 'UPDATE accounts SET balance = balance + $1 WHERE id = $2 AND balance +' │
+└─────────┴─────────────┴────────────────┴──────────────────┴──────────────────────────────┴─────────────────┴─────────────────┴─────────────────┴──────────────────────────────────────────────────────────────────────────┘
+Deadlock (40P01) persistiu após 1 tentativa(s) (3 -> 1)
+Deadlock (40P01) persistiu após 1 tentativa(s) (2 -> 1)
+Saldo insuficiente na conta 1 (1 -> 3, valor 90)
+Fim das contas: [
+  { id: 1, balance: '40.00', name: 'Alice', version: 1 },
+  { id: 2, balance: '160.00', name: 'Bruno', version: 1 },
+  { id: 3, balance: '100.00', name: 'Karla', version: 1 }
+]
+┌─────────┬───────────────┬──────────────────────┬───────────┬─────────┬───────────┬─────────────────────┐
+│ (index) │ transfer      │ status               │ deadlocks │ retries │ elapsedMs │ error               │
+├─────────┼───────────────┼──────────────────────┼───────────┼─────────┼───────────┼─────────────────────┤
+│ 0       │ '1 -> 2 (60)' │ 'COMMITTED'          │ 0         │ 0       │ 1108      │                     │
+│ 1       │ '2 -> 3 (70)' │ 'DEADLOCK_EXHAUSTED' │ 1         │ 0       │ 1006      │ 'deadlock detected' │
+│ 2       │ '3 -> 1 (80)' │ 'DEADLOCK_EXHAUSTED' │ 1         │ 0       │ 1107      │ 'deadlock detected' │
+│ 3       │ '1 -> 3 (90)' │ 'INSUFFICIENT_FUNDS' │ 0         │ 0       │ 1109      │                     │
+│ 4       │ '2 -> 1 (50)' │ 'DEADLOCK_EXHAUSTED' │ 1         │ 0       │ 1107      │ 'deadlock detected' │
+└─────────┴───────────────┴──────────────────────┴───────────┴─────────┴───────────┴─────────────────────┘
+{
+  maxRetries: 0,
+  baseDelayMs: 50,
+  lockOrdering: false,
+  monitorLocks: true,
+  monitorIntervalMs: 100,
+  skipAppBalanceCheck: false,
+  totalTimeMs: 1109,
+  totalDeadlocks: 3,
+  totalRetries: 0,
+  committed: 1,
+  insufficientFunds: 1,
+  checkViolations: 0,
+  lockSnapshots: 3,
+  cyclesObserved: 2,
+  initialTotal: '300.00',
+  finalTotal: '300.00',
+  totalPreserved: true,
+  hasNegativeBalance: false
+}
+[TEMPO DE PAREDE DO CENÁRIO] 1145ms
+
+================================================================================
+CENÁRIO: 3A. 5 transferências (2x SELECT FOR UPDATE) | lockOrdering: false | retry: 5
+================================================================================
+Início das contas: [
+  { id: 1, balance: '100.00', name: 'Alice', version: 1 },
+  { id: 2, balance: '100.00', name: 'Bruno', version: 1 },
+  { id: 3, balance: '100.00', name: 'Karla', version: 1 }
+]
+
+[MONITOR @ 5ms] Fila linear de bloqueio:
+┌─────────┬─────────────┬────────────────┬───────────────┬─────────────────┬─────────────────┬──────────────┬─────────────────┬─────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids │ blocked_by_apps │ locktype        │ waiting_mode │ wait_event      │ waiting_query                                               │
+├─────────┼─────────────┼────────────────┼───────────────┼─────────────────┼─────────────────┼──────────────┼─────────────────┼─────────────────────────────────────────────────────────────┤
+│ 0       │ 29016       │ 'tx 2->3 (70)' │ [ 29019 ]     │ 'tx 2->1 (50)'  │ 'transactionid' │ 'ShareLock'  │ 'transactionid' │ 'SELECT id, balance FROM accounts WHERE id = $1 FOR UPDATE' │
+│ 1       │ 29018       │ 'tx 1->3 (90)' │ [ 29015 ]     │ 'tx 1->2 (60)'  │ 'transactionid' │ 'ShareLock'  │ 'transactionid' │ 'SELECT id, balance FROM accounts WHERE id = $1 FOR UPDATE' │
+└─────────┴─────────────┴────────────────┴───────────────┴─────────────────┴─────────────────┴──────────────┴─────────────────┴─────────────────────────────────────────────────────────────┘
+
+[MONITOR @ 109ms] CICLO DETECTADO (provável deadlock antes do 40P01):
+┌─────────┬─────────────┬────────────────┬──────────────────┬──────────────────────────────┬─────────────────┬───────────────────────┬─────────────────┬─────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids    │ blocked_by_apps              │ locktype        │ waiting_mode          │ wait_event      │ waiting_query                                               │
+├─────────┼─────────────┼────────────────┼──────────────────┼──────────────────────────────┼─────────────────┼───────────────────────┼─────────────────┼─────────────────────────────────────────────────────────────┤
+│ 0       │ 29015       │ 'tx 1->2 (60)' │ [ 29016 ]        │ 'tx 2->3 (70)'               │ 'tuple'         │ 'AccessExclusiveLock' │ 'tuple'         │ 'SELECT id, balance FROM accounts WHERE id = $1 FOR UPDATE' │
+│ 1       │ 29016       │ 'tx 2->3 (70)' │ [ 29019 ]        │ 'tx 2->1 (50)'               │ 'transactionid' │ 'ShareLock'           │ 'transactionid' │ 'SELECT id, balance FROM accounts WHERE id = $1 FOR UPDATE' │
+│ 2       │ 29017       │ 'tx 3->1 (80)' │ [ 29018, 29019 ] │ 'tx 1->3 (90), tx 2->1 (50)' │ 'tuple'         │ 'AccessExclusiveLock' │ 'tuple'         │ 'SELECT id, balance FROM accounts WHERE id = $1 FOR UPDATE' │
+│ 3       │ 29018       │ 'tx 1->3 (90)' │ [ 29015 ]        │ 'tx 1->2 (60)'               │ 'transactionid' │ 'ShareLock'           │ 'transactionid' │ 'SELECT id, balance FROM accounts WHERE id = $1 FOR UPDATE' │
+│ 4       │ 29019       │ 'tx 2->1 (50)' │ [ 29018 ]        │ 'tx 1->3 (90)'               │ 'tuple'         │ 'AccessExclusiveLock' │ 'tuple'         │ 'SELECT id, balance FROM accounts WHERE id = $1 FOR UPDATE' │
+└─────────┴─────────────┴────────────────┴──────────────────┴──────────────────────────────┴─────────────────┴───────────────────────┴─────────────────┴─────────────────────────────────────────────────────────────┘
+Deadlock (40P01) em 1 -> 3. Re-tentativa 1/5 em 79ms
+
+[MONITOR @ 1058ms] CICLO DETECTADO (provável deadlock antes do 40P01):
+┌─────────┬─────────────┬────────────────┬───────────────┬─────────────────┬─────────────────┬───────────────────────┬─────────────────┬─────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids │ blocked_by_apps │ locktype        │ waiting_mode          │ wait_event      │ waiting_query                                               │
+├─────────┼─────────────┼────────────────┼───────────────┼─────────────────┼─────────────────┼───────────────────────┼─────────────────┼─────────────────────────────────────────────────────────────┤
+│ 0       │ 29015       │ 'tx 1->2 (60)' │ [ 29016 ]     │ 'tx 2->3 (70)'  │ 'tuple'         │ 'AccessExclusiveLock' │ 'tuple'         │ 'SELECT id, balance FROM accounts WHERE id = $1 FOR UPDATE' │
+│ 1       │ 29016       │ 'tx 2->3 (70)' │ [ 29019 ]     │ 'tx 2->1 (50)'  │ 'transactionid' │ 'ShareLock'           │ 'transactionid' │ 'SELECT id, balance FROM accounts WHERE id = $1 FOR UPDATE' │
+│ 2       │ 29017       │ 'tx 3->1 (80)' │ [ 29019 ]     │ 'tx 2->1 (50)'  │ 'tuple'         │ 'AccessExclusiveLock' │ 'tuple'         │ 'SELECT id, balance FROM accounts WHERE id = $1 FOR UPDATE' │
+│ 3       │ 29019       │ 'tx 2->1 (50)' │ [ 29015 ]     │ 'tx 1->2 (60)'  │ 'transactionid' │ 'ShareLock'           │ 'transactionid' │ 'SELECT id, balance FROM accounts WHERE id = $1 FOR UPDATE' │
+└─────────┴─────────────┴────────────────┴───────────────┴─────────────────┴─────────────────┴───────────────────────┴─────────────────┴─────────────────────────────────────────────────────────────┘
+Deadlock (40P01) em 1 -> 2. Re-tentativa 1/5 em 59ms
+Saldo insuficiente na conta 2 (2 -> 3, valor 70)
+Fim das contas: [
+  { id: 1, balance: '80.00', name: 'Alice', version: 1 },
+  { id: 2, balance: '110.00', name: 'Bruno', version: 1 },
+  { id: 3, balance: '110.00', name: 'Karla', version: 1 }
+]
+┌─────────┬───────────────┬──────────────────────┬───────────┬─────────┬───────────┐
+│ (index) │ transfer      │ status               │ deadlocks │ retries │ elapsedMs │
+├─────────┼───────────────┼──────────────────────┼───────────┼─────────┼───────────┤
+│ 0       │ '1 -> 2 (60)' │ 'COMMITTED'          │ 1         │ 1       │ 1324      │
+│ 1       │ '2 -> 3 (70)' │ 'INSUFFICIENT_FUNDS' │ 0         │ 0       │ 1213      │
+│ 2       │ '3 -> 1 (80)' │ 'COMMITTED'          │ 0         │ 0       │ 1112      │
+│ 3       │ '1 -> 3 (90)' │ 'COMMITTED'          │ 1         │ 1       │ 1217      │
+│ 4       │ '2 -> 1 (50)' │ 'COMMITTED'          │ 0         │ 0       │ 1110      │
+└─────────┴───────────────┴──────────────────────┴───────────┴─────────┴───────────┘
+{
+  maxRetries: 5,
+  baseDelayMs: 50,
+  lockOrdering: false,
+  monitorLocks: true,
+  monitorIntervalMs: 100,
+  skipAppBalanceCheck: false,
+  totalTimeMs: 1324,
+  totalDeadlocks: 2,
+  totalRetries: 2,
+  committed: 4,
+  insufficientFunds: 1,
+  checkViolations: 0,
+  lockSnapshots: 3,
+  cyclesObserved: 2,
+  initialTotal: '300.00',
+  finalTotal: '300.00',
+  totalPreserved: true,
+  hasNegativeBalance: false
+}
+[TEMPO DE PAREDE DO CENÁRIO] 1364ms
+
+================================================================================
+CENÁRIO: 3B. 5 transferências (2x SELECT FOR UPDATE) | lockOrdering: true | retry: 5
+================================================================================
+Início das contas: [
+  { id: 1, balance: '100.00', name: 'Alice', version: 1 },
+  { id: 2, balance: '100.00', name: 'Bruno', version: 1 },
+  { id: 3, balance: '100.00', name: 'Karla', version: 1 }
+]
+
+[MONITOR @ 6ms] Fila linear de bloqueio:
+┌─────────┬─────────────┬────────────────┬──────────────────┬──────────────────────────────┬─────────────────┬───────────────────────┬─────────────────┬─────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids    │ blocked_by_apps              │ locktype        │ waiting_mode          │ wait_event      │ waiting_query                                               │
+├─────────┼─────────────┼────────────────┼──────────────────┼──────────────────────────────┼─────────────────┼───────────────────────┼─────────────────┼─────────────────────────────────────────────────────────────┤
+│ 0       │ 29021       │ 'tx 1->2 (60)' │ [ 29024, 29025 ] │ 'tx 1->3 (90), tx 2->1 (50)' │ 'tuple'         │ 'AccessExclusiveLock' │ 'tuple'         │ 'SELECT id, balance FROM accounts WHERE id = $1 FOR UPDATE' │
+│ 1       │ 29024       │ 'tx 1->3 (90)' │ [ 29023 ]        │ 'tx 3->1 (80)'               │ 'transactionid' │ 'ShareLock'           │ 'transactionid' │ 'SELECT id, balance FROM accounts WHERE id = $1 FOR UPDATE' │
+│ 2       │ 29025       │ 'tx 2->1 (50)' │ [ 29024 ]        │ 'tx 1->3 (90)'               │ 'tuple'         │ 'AccessExclusiveLock' │ 'tuple'         │ 'SELECT id, balance FROM accounts WHERE id = $1 FOR UPDATE' │
+└─────────┴─────────────┴────────────────┴──────────────────┴──────────────────────────────┴─────────────────┴───────────────────────┴─────────────────┴─────────────────────────────────────────────────────────────┘
+
+[MONITOR @ 215ms] Fila linear de bloqueio:
+┌─────────┬─────────────┬────────────────┬───────────────┬─────────────────┬─────────────────┬───────────────────────┬─────────────────┬─────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids │ blocked_by_apps │ locktype        │ waiting_mode          │ wait_event      │ waiting_query                                               │
+├─────────┼─────────────┼────────────────┼───────────────┼─────────────────┼─────────────────┼───────────────────────┼─────────────────┼─────────────────────────────────────────────────────────────┤
+│ 0       │ 29021       │ 'tx 1->2 (60)' │ [ 29025 ]     │ 'tx 2->1 (50)'  │ 'tuple'         │ 'AccessExclusiveLock' │ 'tuple'         │ 'SELECT id, balance FROM accounts WHERE id = $1 FOR UPDATE' │
+│ 1       │ 29025       │ 'tx 2->1 (50)' │ [ 29024 ]     │ 'tx 1->3 (90)'  │ 'transactionid' │ 'ShareLock'           │ 'transactionid' │ 'SELECT id, balance FROM accounts WHERE id = $1 FOR UPDATE' │
+└─────────┴─────────────┴────────────────┴───────────────┴─────────────────┴─────────────────┴───────────────────────┴─────────────────┴─────────────────────────────────────────────────────────────┘
+Saldo insuficiente na conta 2 (2 -> 1, valor 50)
+Fim das contas: [
+  { id: 1, balance: '30.00', name: 'Alice', version: 1 },
+  { id: 2, balance: '90.00', name: 'Bruno', version: 1 },
+  { id: 3, balance: '180.00', name: 'Karla', version: 1 }
+]
+┌─────────┬───────────────┬──────────────────────┬───────────┬─────────┬───────────┐
+│ (index) │ transfer      │ status               │ deadlocks │ retries │ elapsedMs │
+├─────────┼───────────────┼──────────────────────┼───────────┼─────────┼───────────┤
+│ 0       │ '1 -> 2 (60)' │ 'COMMITTED'          │ 0         │ 0       │ 425       │
+│ 1       │ '2 -> 3 (70)' │ 'COMMITTED'          │ 0         │ 0       │ 107       │
+│ 2       │ '3 -> 1 (80)' │ 'COMMITTED'          │ 0         │ 0       │ 109       │
+│ 3       │ '1 -> 3 (90)' │ 'COMMITTED'          │ 0         │ 0       │ 216       │
+│ 4       │ '2 -> 1 (50)' │ 'INSUFFICIENT_FUNDS' │ 0         │ 0       │ 319       │
+└─────────┴───────────────┴──────────────────────┴───────────┴─────────┴───────────┘
+{
+  maxRetries: 5,
+  baseDelayMs: 50,
+  lockOrdering: true,
+  monitorLocks: true,
+  monitorIntervalMs: 100,
+  skipAppBalanceCheck: false,
+  totalTimeMs: 425,
+  totalDeadlocks: 0,
+  totalRetries: 0,
+  committed: 4,
+  insufficientFunds: 1,
+  checkViolations: 0,
+  lockSnapshots: 2,
+  cyclesObserved: 0,
+  initialTotal: '300.00',
+  finalTotal: '300.00',
+  totalPreserved: true,
+  hasNegativeBalance: false
+}
+[TEMPO DE PAREDE DO CENÁRIO] 470ms
+
+================================================================================
+CENÁRIO: 4A. 5 transferências (1x SELECT ORDER BY id FOR UPDATE) | check JS + DB
+================================================================================
+Início das contas: [
+  { id: 1, balance: '100.00', name: 'Alice', version: 1 },
+  { id: 2, balance: '100.00', name: 'Bruno', version: 1 },
+  { id: 3, balance: '100.00', name: 'Karla', version: 1 }
+]
+
+[MONITOR @ 5ms] Fila linear de bloqueio:
+┌─────────┬─────────────┬────────────────┬──────────────────┬──────────────────────────────┬─────────────────┬───────────────────────┬─────────────────┬──────────────────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids    │ blocked_by_apps              │ locktype        │ waiting_mode          │ wait_event      │ waiting_query                                                            │
+├─────────┼─────────────┼────────────────┼──────────────────┼──────────────────────────────┼─────────────────┼───────────────────────┼─────────────────┼──────────────────────────────────────────────────────────────────────────┤
+│ 0       │ 29027       │ 'tx 1->2 (60)' │ [ 29028 ]        │ 'tx 2->3 (70)'               │ 'transactionid' │ 'ShareLock'           │ 'transactionid' │ ' SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR' │
+│ 1       │ 29029       │ 'tx 3->1 (80)' │ [ 29031 ]        │ 'tx 2->1 (50)'               │ 'tuple'         │ 'AccessExclusiveLock' │ 'tuple'         │ ' SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR' │
+│ 2       │ 29030       │ 'tx 1->3 (90)' │ [ 29031, 29029 ] │ 'tx 3->1 (80), tx 2->1 (50)' │ 'tuple'         │ 'AccessExclusiveLock' │ 'tuple'         │ ' SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR' │
+│ 3       │ 29031       │ 'tx 2->1 (50)' │ [ 29027 ]        │ 'tx 1->2 (60)'               │ 'transactionid' │ 'ShareLock'           │ 'transactionid' │ ' SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR' │
+└─────────┴─────────────┴────────────────┴──────────────────┴──────────────────────────────┴─────────────────┴───────────────────────┴─────────────────┴──────────────────────────────────────────────────────────────────────────┘
+
+[MONITOR @ 214ms] Fila linear de bloqueio:
+┌─────────┬─────────────┬────────────────┬──────────────────┬──────────────────────────────┬─────────────────┬───────────────────────┬─────────────────┬──────────────────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids    │ blocked_by_apps              │ locktype        │ waiting_mode          │ wait_event      │ waiting_query                                                            │
+├─────────┼─────────────┼────────────────┼──────────────────┼──────────────────────────────┼─────────────────┼───────────────────────┼─────────────────┼──────────────────────────────────────────────────────────────────────────┤
+│ 0       │ 29029       │ 'tx 3->1 (80)' │ [ 29031 ]        │ 'tx 2->1 (50)'               │ 'tuple'         │ 'AccessExclusiveLock' │ 'tuple'         │ ' SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR' │
+│ 1       │ 29030       │ 'tx 1->3 (90)' │ [ 29031, 29029 ] │ 'tx 3->1 (80), tx 2->1 (50)' │ 'tuple'         │ 'AccessExclusiveLock' │ 'tuple'         │ ' SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR' │
+│ 2       │ 29031       │ 'tx 2->1 (50)' │ [ 29027 ]        │ 'tx 1->2 (60)'               │ 'transactionid' │ 'ShareLock'           │ 'transactionid' │ ' SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR' │
+└─────────┴─────────────┴────────────────┴──────────────────┴──────────────────────────────┴─────────────────┴───────────────────────┴─────────────────┴──────────────────────────────────────────────────────────────────────────┘
+
+[MONITOR @ 321ms] Fila linear de bloqueio:
+┌─────────┬─────────────┬────────────────┬───────────────┬─────────────────┬─────────────────┬───────────────────────┬─────────────────┬──────────────────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids │ blocked_by_apps │ locktype        │ waiting_mode          │ wait_event      │ waiting_query                                                            │
+├─────────┼─────────────┼────────────────┼───────────────┼─────────────────┼─────────────────┼───────────────────────┼─────────────────┼──────────────────────────────────────────────────────────────────────────┤
+│ 0       │ 29029       │ 'tx 3->1 (80)' │ [ 29031 ]     │ 'tx 2->1 (50)'  │ 'transactionid' │ 'ShareLock'           │ 'transactionid' │ ' SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR' │
+│ 1       │ 29030       │ 'tx 1->3 (90)' │ [ 29029 ]     │ 'tx 3->1 (80)'  │ 'tuple'         │ 'AccessExclusiveLock' │ 'tuple'         │ ' SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR' │
+└─────────┴─────────────┴────────────────┴───────────────┴─────────────────┴─────────────────┴───────────────────────┴─────────────────┴──────────────────────────────────────────────────────────────────────────┘
+
+[MONITOR @ 428ms] Fila linear de bloqueio:
+┌─────────┬─────────────┬────────────────┬───────────────┬─────────────────┬─────────────────┬──────────────┬─────────────────┬──────────────────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids │ blocked_by_apps │ locktype        │ waiting_mode │ wait_event      │ waiting_query                                                            │
+├─────────┼─────────────┼────────────────┼───────────────┼─────────────────┼─────────────────┼──────────────┼─────────────────┼──────────────────────────────────────────────────────────────────────────┤
+│ 0       │ 29030       │ 'tx 1->3 (90)' │ [ 29029 ]     │ 'tx 3->1 (80)'  │ 'transactionid' │ 'ShareLock'  │ 'transactionid' │ ' SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR' │
+└─────────┴─────────────┴────────────────┴───────────────┴─────────────────┴─────────────────┴──────────────┴─────────────────┴──────────────────────────────────────────────────────────────────────────┘
+Fim das contas: [
+  { id: 1, balance: '80.00', name: 'Alice', version: 1 },
+  { id: 2, balance: '40.00', name: 'Bruno', version: 1 },
+  { id: 3, balance: '180.00', name: 'Karla', version: 1 }
+]
+┌─────────┬───────────────┬─────────────┬───────────┬─────────┬───────────┐
+│ (index) │ transfer      │ status      │ deadlocks │ retries │ elapsedMs │
+├─────────┼───────────────┼─────────────┼───────────┼─────────┼───────────┤
+│ 0       │ '1 -> 2 (60)' │ 'COMMITTED' │ 0         │ 0       │ 214       │
+│ 1       │ '2 -> 3 (70)' │ 'COMMITTED' │ 0         │ 0       │ 108       │
+│ 2       │ '3 -> 1 (80)' │ 'COMMITTED' │ 0         │ 0       │ 428       │
+│ 3       │ '1 -> 3 (90)' │ 'COMMITTED' │ 0         │ 0       │ 533       │
+│ 4       │ '2 -> 1 (50)' │ 'COMMITTED' │ 0         │ 0       │ 321       │
+└─────────┴───────────────┴─────────────┴───────────┴─────────┴───────────┘
+{
+  maxRetries: 5,
+  baseDelayMs: 50,
+  lockOrdering: true,
+  monitorLocks: true,
+  monitorIntervalMs: 100,
+  skipAppBalanceCheck: false,
+  lockStrategy: 'SQL ORDER BY id',
+  totalTimeMs: 533,
+  totalDeadlocks: 0,
+  totalRetries: 0,
+  committed: 5,
+  insufficientFunds: 0,
+  checkViolations: 0,
+  lockSnapshots: 4,
+  cyclesObserved: 0,
+  initialTotal: '300.00',
+  finalTotal: '300.00',
+  totalPreserved: true,
+  hasNegativeBalance: false
+}
+[TEMPO DE PAREDE DO CENÁRIO] 584ms
+
+================================================================================
+CENÁRIO: 4B. 5 transferências (1x SELECT ORDER BY id FOR UPDATE) | apenas CHECK DB (23514)
+================================================================================
+Início das contas: [
+  { id: 1, balance: '100.00', name: 'Alice', version: 1 },
+  { id: 2, balance: '100.00', name: 'Bruno', version: 1 },
+  { id: 3, balance: '100.00', name: 'Karla', version: 1 }
+]
+
+[MONITOR @ 6ms] Fila linear de bloqueio:
+┌─────────┬─────────────┬────────────────┬──────────────────┬──────────────────────────────┬─────────────────┬───────────────────────┬─────────────────┬──────────────────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids    │ blocked_by_apps              │ locktype        │ waiting_mode          │ wait_event      │ waiting_query                                                            │
+├─────────┼─────────────┼────────────────┼──────────────────┼──────────────────────────────┼─────────────────┼───────────────────────┼─────────────────┼──────────────────────────────────────────────────────────────────────────┤
+│ 0       │ 29033       │ 'tx 1->2 (60)' │ [ 29035 ]        │ 'tx 3->1 (80)'               │ 'tuple'         │ 'AccessExclusiveLock' │ 'tuple'         │ ' SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR' │
+│ 1       │ 29034       │ 'tx 2->3 (70)' │ [ 29036 ]        │ 'tx 1->3 (90)'               │ 'transactionid' │ 'ShareLock'           │ 'transactionid' │ ' SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR' │
+│ 2       │ 29035       │ 'tx 3->1 (80)' │ [ 29036 ]        │ 'tx 1->3 (90)'               │ 'transactionid' │ 'ShareLock'           │ 'transactionid' │ ' SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR' │
+│ 3       │ 29037       │ 'tx 2->1 (50)' │ [ 29035, 29033 ] │ 'tx 1->2 (60), tx 3->1 (80)' │ 'tuple'         │ 'AccessExclusiveLock' │ 'tuple'         │ ' SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR' │
+└─────────┴─────────────┴────────────────┴──────────────────┴──────────────────────────────┴─────────────────┴───────────────────────┴─────────────────┴──────────────────────────────────────────────────────────────────────────┘
+
+[MONITOR @ 109ms] Fila linear de bloqueio:
+┌─────────┬─────────────┬────────────────┬───────────────┬─────────────────┬─────────────────┬───────────────────────┬─────────────────┬──────────────────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids │ blocked_by_apps │ locktype        │ waiting_mode          │ wait_event      │ waiting_query                                                            │
+├─────────┼─────────────┼────────────────┼───────────────┼─────────────────┼─────────────────┼───────────────────────┼─────────────────┼──────────────────────────────────────────────────────────────────────────┤
+│ 0       │ 29033       │ 'tx 1->2 (60)' │ [ 29035 ]     │ 'tx 3->1 (80)'  │ 'transactionid' │ 'ShareLock'           │ 'transactionid' │ ' SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR' │
+│ 1       │ 29035       │ 'tx 3->1 (80)' │ [ 29034 ]     │ 'tx 2->3 (70)'  │ 'transactionid' │ 'ShareLock'           │ 'transactionid' │ ' SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR' │
+│ 2       │ 29037       │ 'tx 2->1 (50)' │ [ 29033 ]     │ 'tx 1->2 (60)'  │ 'tuple'         │ 'AccessExclusiveLock' │ 'tuple'         │ ' SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR' │
+└─────────┴─────────────┴────────────────┴───────────────┴─────────────────┴─────────────────┴───────────────────────┴─────────────────┴──────────────────────────────────────────────────────────────────────────┘
+
+[MONITOR @ 215ms] Fila linear de bloqueio:
+┌─────────┬─────────────┬────────────────┬───────────────┬─────────────────┬─────────────────┬───────────────────────┬─────────────────┬──────────────────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids │ blocked_by_apps │ locktype        │ waiting_mode          │ wait_event      │ waiting_query                                                            │
+├─────────┼─────────────┼────────────────┼───────────────┼─────────────────┼─────────────────┼───────────────────────┼─────────────────┼──────────────────────────────────────────────────────────────────────────┤
+│ 0       │ 29033       │ 'tx 1->2 (60)' │ [ 29035 ]     │ 'tx 3->1 (80)'  │ 'transactionid' │ 'ShareLock'           │ 'transactionid' │ ' SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR' │
+│ 1       │ 29035       │ 'tx 3->1 (80)' │ []            │ null            │ 'transactionid' │ 'ShareLock'           │ 'transactionid' │ ' SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR' │
+│ 2       │ 29037       │ 'tx 2->1 (50)' │ [ 29033 ]     │ 'tx 1->2 (60)'  │ 'tuple'         │ 'AccessExclusiveLock' │ 'tuple'         │ ' SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR' │
+└─────────┴─────────────┴────────────────┴───────────────┴─────────────────┴─────────────────┴───────────────────────┴─────────────────┴──────────────────────────────────────────────────────────────────────────┘
+
+[MONITOR @ 320ms] Fila linear de bloqueio:
+┌─────────┬─────────────┬────────────────┬───────────────┬─────────────────┬─────────────────┬───────────────────────┬─────────────────┬──────────────────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids │ blocked_by_apps │ locktype        │ waiting_mode          │ wait_event      │ waiting_query                                                            │
+├─────────┼─────────────┼────────────────┼───────────────┼─────────────────┼─────────────────┼───────────────────────┼─────────────────┼──────────────────────────────────────────────────────────────────────────┤
+│ 0       │ 29033       │ 'tx 1->2 (60)' │ [ 29035 ]     │ 'tx 3->1 (80)'  │ 'transactionid' │ 'ShareLock'           │ 'transactionid' │ ' SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR' │
+│ 1       │ 29037       │ 'tx 2->1 (50)' │ [ 29033 ]     │ 'tx 1->2 (60)'  │ 'tuple'         │ 'AccessExclusiveLock' │ 'tuple'         │ ' SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR' │
+└─────────┴─────────────┴────────────────┴───────────────┴─────────────────┴─────────────────┴───────────────────────┴─────────────────┴──────────────────────────────────────────────────────────────────────────┘
+
+[MONITOR @ 426ms] Fila linear de bloqueio:
+┌─────────┬─────────────┬────────────────┬───────────────┬─────────────────┬─────────────────┬──────────────┬─────────────────┬──────────────────────────────────────────────────────────────────────────┐
+│ (index) │ blocked_pid │ blocked_app    │ blocking_pids │ blocked_by_apps │ locktype        │ waiting_mode │ wait_event      │ waiting_query                                                            │
+├─────────┼─────────────┼────────────────┼───────────────┼─────────────────┼─────────────────┼──────────────┼─────────────────┼──────────────────────────────────────────────────────────────────────────┤
+│ 0       │ 29037       │ 'tx 2->1 (50)' │ [ 29033 ]     │ 'tx 1->2 (60)'  │ 'transactionid' │ 'ShareLock'  │ 'transactionid' │ ' SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR' │
+└─────────┴─────────────┴────────────────┴───────────────┴─────────────────┴─────────────────┴──────────────┴─────────────────┴──────────────────────────────────────────────────────────────────────────┘
+Fim das contas: [
+  { id: 1, balance: '80.00', name: 'Alice', version: 1 },
+  { id: 2, balance: '40.00', name: 'Bruno', version: 1 },
+  { id: 3, balance: '180.00', name: 'Karla', version: 1 }
+]
+┌─────────┬───────────────┬─────────────┬───────────┬─────────┬───────────┐
+│ (index) │ transfer      │ status      │ deadlocks │ retries │ elapsedMs │
+├─────────┼───────────────┼─────────────┼───────────┼─────────┼───────────┤
+│ 0       │ '1 -> 2 (60)' │ 'COMMITTED' │ 0         │ 0       │ 426       │
+│ 1       │ '2 -> 3 (70)' │ 'COMMITTED' │ 0         │ 0       │ 214       │
+│ 2       │ '3 -> 1 (80)' │ 'COMMITTED' │ 0         │ 0       │ 320       │
+│ 3       │ '1 -> 3 (90)' │ 'COMMITTED' │ 0         │ 0       │ 108       │
+│ 4       │ '2 -> 1 (50)' │ 'COMMITTED' │ 0         │ 0       │ 533       │
+└─────────┴───────────────┴─────────────┴───────────┴─────────┴───────────┘
+{
+  maxRetries: 5,
+  baseDelayMs: 50,
+  lockOrdering: true,
+  monitorLocks: true,
+  monitorIntervalMs: 100,
+  skipAppBalanceCheck: true,
+  lockStrategy: 'SQL ORDER BY id',
+  totalTimeMs: 533,
+  totalDeadlocks: 0,
+  totalRetries: 0,
+  committed: 5,
+  insufficientFunds: 0,
+  checkViolations: 0,
+  lockSnapshots: 5,
+  cyclesObserved: 0,
+  initialTotal: '300.00',
+  finalTotal: '300.00',
+  totalPreserved: true,
+  hasNegativeBalance: false
+}
+[TEMPO DE PAREDE DO CENÁRIO] 592ms
