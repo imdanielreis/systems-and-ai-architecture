@@ -44,5 +44,6 @@ Em ordem, os argumentos são rodadas, workers (1 a 50), contas (2 a 1.000), espe
 O benchmark aquece as conexões, descarta a primeira rodada de cada estratégia e alterna a ordem das cinco variantes. A latência inclui as novas tentativas e o backoff. A vazão divide os commits pela soma das durações dos lotes, sem preparação das contas. A coleta de locks vem desligada para reduzir interferência. Com zero retries o processo pode sair com código 1 por falha técnica e ainda produzir o JSON.
 
 - [Primeira suíte, antes da refatoração](deadlock-evidence.log)
+- [Resumo dos 18 cenários e grafo do 5A](docs/scenarios.log)
 - [Benchmark com 30 rodadas](docs/benchmark.json)
 - [ADR-004](../../05-architecture-rfcs-adrs/ADR-004-deadlocks-ordenacao-locks-postgres.md)

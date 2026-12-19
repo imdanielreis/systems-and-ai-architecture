@@ -1,0 +1,424 @@
+{
+  executedAt: '2026-12-19T22:55:50.235Z',
+  node: 'v26.8.1',
+  version: 'PostgreSQL 16.0 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 12.2.1_git20220924-r10) 12.2.1 20220924, 64-bit',
+  deadlock_timeout: '1s',
+  max_connections: '100'
+}
+
+CENÁRIO: 1A. O ciclo entre Alice e Bruno
+{
+  outcome: 'OK',
+  totalTimeMs: 1301,
+  statuses: { COMMITTED: 2 },
+  pids: [ 31492, 31495 ],
+  outsider: null,
+  initialTotal: 30000,
+  finalTotal: 30000,
+  totalPreserved: true,
+  hasNegativeBalance: false,
+  reconciled: true,
+  totalDeadlocks: 1,
+  totalRetries: 1,
+  backoffMs: 83,
+  peakWaitMs: 927,
+  snapshotsWithCycle: 1,
+  wallTimeMs: 1308,
+  lockTimeoutMs: 0
+}
+
+CENÁRIO: 1B. Mesmos Pix em ordem de ID
+{
+  outcome: 'OK',
+  totalTimeMs: 209,
+  statuses: { COMMITTED: 2 },
+  pids: [ 31492, 31495 ],
+  outsider: null,
+  initialTotal: 30000,
+  finalTotal: 30000,
+  totalPreserved: true,
+  hasNegativeBalance: false,
+  reconciled: true,
+  totalDeadlocks: 0,
+  totalRetries: 0,
+  backoffMs: 0,
+  peakWaitMs: 102,
+  snapshotsWithCycle: 0,
+  wallTimeMs: 220,
+  lockTimeoutMs: 0
+}
+
+CENÁRIO: 1C. Sem retry
+{
+  outcome: 'OK',
+  totalTimeMs: 1106,
+  statuses: { COMMITTED: 1, DEADLOCK_EXHAUSTED: 1 },
+  pids: [ 31492, 31495 ],
+  outsider: null,
+  initialTotal: 30000,
+  finalTotal: 30000,
+  totalPreserved: true,
+  hasNegativeBalance: false,
+  reconciled: true,
+  totalDeadlocks: 1,
+  totalRetries: 0,
+  backoffMs: 0,
+  peakWaitMs: 929,
+  snapshotsWithCycle: 1,
+  wallTimeMs: 1115,
+  lockTimeoutMs: 0
+}
+
+CENÁRIO: 2A. UPDATE condicional sem ordenar
+{
+  outcome: 'OK',
+  totalTimeMs: 1312,
+  statuses: { COMMITTED: 4, INSUFFICIENT_FUNDS: 1 },
+  pids: [ 31492, 31495, 31499, 31497, 31498 ],
+  outsider: null,
+  initialTotal: 30000,
+  finalTotal: 30000,
+  totalPreserved: true,
+  hasNegativeBalance: false,
+  reconciled: true,
+  totalDeadlocks: 2,
+  totalRetries: 2,
+  backoffMs: 128,
+  peakWaitMs: 1024,
+  snapshotsWithCycle: 2,
+  wallTimeMs: 1319,
+  lockTimeoutMs: 0
+}
+
+CENÁRIO: 2B. UPDATE condicional ordenado
+{
+  outcome: 'OK',
+  totalTimeMs: 414,
+  statuses: { COMMITTED: 4, INSUFFICIENT_FUNDS: 1 },
+  pids: [ 31492, 31495, 31499, 31497, 31498 ],
+  outsider: null,
+  initialTotal: 30000,
+  finalTotal: 30000,
+  totalPreserved: true,
+  hasNegativeBalance: false,
+  reconciled: true,
+  totalDeadlocks: 0,
+  totalRetries: 0,
+  backoffMs: 0,
+  peakWaitMs: 102,
+  snapshotsWithCycle: 0,
+  wallTimeMs: 421,
+  lockTimeoutMs: 0
+}
+
+CENÁRIO: 2C. Cinco Pix sem retry
+{
+  outcome: 'OK',
+  totalTimeMs: 1114,
+  statuses: { COMMITTED: 2, DEADLOCK_EXHAUSTED: 2, INSUFFICIENT_FUNDS: 1 },
+  pids: [ 31492, 31495, 31499, 31497, 31498 ],
+  outsider: null,
+  initialTotal: 30000,
+  finalTotal: 30000,
+  totalPreserved: true,
+  hasNegativeBalance: false,
+  reconciled: true,
+  totalDeadlocks: 2,
+  totalRetries: 0,
+  backoffMs: 0,
+  peakWaitMs: 1025,
+  snapshotsWithCycle: 2,
+  wallTimeMs: 1122,
+  lockTimeoutMs: 0
+}
+
+CENÁRIO: 3A. Dois SELECT FOR UPDATE sem ordenar
+{
+  outcome: 'OK',
+  totalTimeMs: 2277,
+  statuses: { COMMITTED: 4, INSUFFICIENT_FUNDS: 1 },
+  pids: [ 31492, 31495, 31499, 31497, 31498 ],
+  outsider: null,
+  initialTotal: 30000,
+  finalTotal: 30000,
+  totalPreserved: true,
+  hasNegativeBalance: false,
+  reconciled: true,
+  totalDeadlocks: 3,
+  totalRetries: 3,
+  backoffMs: 163,
+  peakWaitMs: 1031,
+  snapshotsWithCycle: 3,
+  wallTimeMs: 2285,
+  lockTimeoutMs: 0
+}
+
+CENÁRIO: 3B. Dois SELECT FOR UPDATE ordenados
+{
+  outcome: 'OK',
+  totalTimeMs: 418,
+  statuses: { COMMITTED: 4, INSUFFICIENT_FUNDS: 1 },
+  pids: [ 31492, 31495, 31499, 31497, 31498 ],
+  outsider: null,
+  initialTotal: 30000,
+  finalTotal: 30000,
+  totalPreserved: true,
+  hasNegativeBalance: false,
+  reconciled: true,
+  totalDeadlocks: 0,
+  totalRetries: 0,
+  backoffMs: 0,
+  peakWaitMs: 102,
+  snapshotsWithCycle: 0,
+  wallTimeMs: 426,
+  lockTimeoutMs: 0
+}
+
+CENÁRIO: 4A. Uma consulta ordenada e validação antecipada
+{
+  outcome: 'OK',
+  totalTimeMs: 519,
+  statuses: { COMMITTED: 5 },
+  pids: [ 31492, 31495, 31499, 31497, 31498 ],
+  outsider: null,
+  initialTotal: 30000,
+  finalTotal: 30000,
+  totalPreserved: true,
+  hasNegativeBalance: false,
+  reconciled: true,
+  totalDeadlocks: 0,
+  totalRetries: 0,
+  backoffMs: 0,
+  peakWaitMs: 204,
+  snapshotsWithCycle: 0,
+  wallTimeMs: 526,
+  lockTimeoutMs: 0
+}
+
+CENÁRIO: 4B. Uma consulta ordenada e só CHECK
+{
+  outcome: 'OK',
+  totalTimeMs: 521,
+  statuses: { COMMITTED: 4, CHECK_VIOLATION: 1 },
+  pids: [ 31492, 31495, 31499, 31497, 31498 ],
+  outsider: null,
+  initialTotal: 30000,
+  finalTotal: 30000,
+  totalPreserved: true,
+  hasNegativeBalance: false,
+  reconciled: true,
+  totalDeadlocks: 0,
+  totalRetries: 0,
+  backoffMs: 0,
+  peakWaitMs: 204,
+  snapshotsWithCycle: 0,
+  wallTimeMs: 528,
+  lockTimeoutMs: 0
+}
+
+CENÁRIO: 4C. R$ 150 com só R$ 100 e CHECK
+{
+  outcome: 'OK',
+  totalTimeMs: 104,
+  statuses: { CHECK_VIOLATION: 1 },
+  pids: [ 31492 ],
+  outsider: null,
+  initialTotal: 30000,
+  finalTotal: 30000,
+  totalPreserved: true,
+  hasNegativeBalance: false,
+  reconciled: true,
+  totalDeadlocks: 0,
+  totalRetries: 0,
+  backoffMs: 0,
+  peakWaitMs: 0,
+  snapshotsWithCycle: 0,
+  wallTimeMs: 112,
+  lockTimeoutMs: 0
+}
+
+CENÁRIO: 4D. Mesmo Pix com validação antecipada
+{
+  outcome: 'OK',
+  totalTimeMs: 2,
+  statuses: { INSUFFICIENT_FUNDS: 1 },
+  pids: [ 31492 ],
+  outsider: null,
+  initialTotal: 30000,
+  finalTotal: 30000,
+  totalPreserved: true,
+  hasNegativeBalance: false,
+  reconciled: true,
+  totalDeadlocks: 0,
+  totalRetries: 0,
+  backoffMs: 0,
+  peakWaitMs: 0,
+  snapshotsWithCycle: 0,
+  wallTimeMs: 12,
+  lockTimeoutMs: 0
+}
+
+CENÁRIO: 5A. Karla espera fora do ciclo
+103 ms 31492 → 31495 → 31492
+┌─────────┬───────┬─────────────────┬─────────────┬─────────┬───────────────┬────────────┬────────────┬─────────┐
+│ (index) │ pid   │ locktype        │ mode        │ granted │ transactionid │ table_name │ blocked_by │ wait_ms │
+├─────────┼───────┼─────────────────┼─────────────┼─────────┼───────────────┼────────────┼────────────┼─────────┤
+│ 0       │ 31492 │ 'transactionid' │ 'ShareLock' │ false   │ '171691'      │ null       │ [ 31495 ]  │ 0       │
+│ 1       │ 31495 │ 'transactionid' │ 'ShareLock' │ false   │ '171690'      │ null       │ [ 31492 ]  │ 0       │
+└─────────┴───────┴─────────────────┴─────────────┴─────────┴───────────────┴────────────┴────────────┴─────────┘
+205 ms 31492 → 31495 → 31492
+┌─────────┬───────┬─────────────────┬───────────────────────┬─────────┬───────────────┬────────────┬────────────┬─────────┐
+│ (index) │ pid   │ locktype        │ mode                  │ granted │ transactionid │ table_name │ blocked_by │ wait_ms │
+├─────────┼───────┼─────────────────┼───────────────────────┼─────────┼───────────────┼────────────┼────────────┼─────────┤
+│ 0       │ 31492 │ 'transactionid' │ 'ShareLock'           │ false   │ '171691'      │ null       │ [ 31495 ]  │ 103     │
+│ 1       │ 31495 │ 'transactionid' │ 'ShareLock'           │ false   │ '171690'      │ null       │ [ 31492 ]  │ 103     │
+│ 2       │ 31499 │ 'tuple'         │ 'AccessExclusiveLock' │ false   │ null          │ 'accounts' │ [ 31492 ]  │ 94      │
+└─────────┴───────┴─────────────────┴───────────────────────┴─────────┴───────────────┴────────────┴────────────┴─────────┘
+1132 ms Sem espera
+┌─────────┬──────┬────┬───────┬─────────────┬─────────┬───────────┬───────────┬───────────┬───────┬──────────────────┐
+│ (index) │ from │ to │ cents │ status      │ retries │ backoffMs │ deadlocks │ elapsedMs │ pid   │ attempts         │
+├─────────┼──────┼────┼───────┼─────────────┼─────────┼───────────┼───────────┼───────────┼───────┼──────────────────┤
+│ 0       │ 2    │ 1  │ 5000  │ 'COMMITTED' │ 1       │ 78        │ 1         │ 1291      │ 31492 │ '40P01 (+78 ms)' │
+│ 1       │ 1    │ 2  │ 1000  │ 'COMMITTED' │ 0       │ 0         │ 0         │ 1107      │ 31495 │ ''               │
+└─────────┴──────┴────┴───────┴─────────────┴─────────┴───────────┴───────────┴───────────┴───────┴──────────────────┘
+┌─────────┬────┬─────────┬───────┐
+│ (index) │ id │ name    │ cents │
+├─────────┼────┼─────────┼───────┤
+│ 0       │ 1  │ 'Alice' │ 14000 │
+│ 1       │ 2  │ 'Bruno' │ 6000  │
+│ 2       │ 3  │ 'Karla' │ 10000 │
+└─────────┴────┴─────────┴───────┘
+{
+  outcome: 'OK',
+  totalTimeMs: 1291,
+  statuses: { COMMITTED: 2 },
+  pids: [ 31492, 31495, 31499 ],
+  outsider: { pid: 31499, elapsedMs: 999 },
+  initialTotal: 30000,
+  finalTotal: 30000,
+  totalPreserved: true,
+  hasNegativeBalance: false,
+  reconciled: true,
+  totalDeadlocks: 1,
+  totalRetries: 1,
+  backoffMs: 78,
+  peakWaitMs: 925,
+  snapshotsWithCycle: 2,
+  wallTimeMs: 1298,
+  lockTimeoutMs: 0
+}
+
+CENÁRIO: 5B. Dois pares independentes
+{
+  outcome: 'OK',
+  totalTimeMs: 106,
+  statuses: { COMMITTED: 2 },
+  pids: [ 31492, 31495 ],
+  outsider: null,
+  initialTotal: 40000,
+  finalTotal: 40000,
+  totalPreserved: true,
+  hasNegativeBalance: false,
+  reconciled: true,
+  totalDeadlocks: 0,
+  totalRetries: 0,
+  backoffMs: 0,
+  peakWaitMs: 0,
+  snapshotsWithCycle: 0,
+  wallTimeMs: 113,
+  lockTimeoutMs: 0
+}
+
+CENÁRIO: 6A. Timeout antes da verificação
+{
+  outcome: 'OK',
+  totalTimeMs: 407,
+  statuses: { LOCK_TIMEOUT: 2 },
+  pids: [ 31492, 31495 ],
+  outsider: null,
+  initialTotal: 30000,
+  finalTotal: 30000,
+  totalPreserved: true,
+  hasNegativeBalance: false,
+  reconciled: true,
+  totalDeadlocks: 0,
+  totalRetries: 0,
+  backoffMs: 0,
+  peakWaitMs: 207,
+  snapshotsWithCycle: 1,
+  wallTimeMs: 413,
+  lockTimeoutMs: 300
+}
+
+CENÁRIO: 6B. Timeout depois da verificação
+{
+  outcome: 'OK',
+  totalTimeMs: 1106,
+  statuses: { DEADLOCK_EXHAUSTED: 1, COMMITTED: 1 },
+  pids: [ 31492, 31495 ],
+  outsider: null,
+  initialTotal: 30000,
+  finalTotal: 30000,
+  totalPreserved: true,
+  hasNegativeBalance: false,
+  reconciled: true,
+  totalDeadlocks: 1,
+  totalRetries: 0,
+  backoffMs: 0,
+  peakWaitMs: 933,
+  snapshotsWithCycle: 1,
+  wallTimeMs: 1114,
+  lockTimeoutMs: 4000
+}
+
+CENÁRIO: 7A. Oito Pix para a mesma conta
+{
+  outcome: 'OK',
+  totalTimeMs: 833,
+  statuses: { COMMITTED: 8 },
+  pids: [
+    31492, 31495,
+    31499, 31497,
+    31498, 31496,
+    31494, 31500
+  ],
+  outsider: null,
+  initialTotal: 160000,
+  finalTotal: 160000,
+  totalPreserved: true,
+  hasNegativeBalance: false,
+  reconciled: true,
+  totalDeadlocks: 0,
+  totalRetries: 0,
+  backoffMs: 0,
+  peakWaitMs: 101,
+  snapshotsWithCycle: 0,
+  wallTimeMs: 842,
+  lockTimeoutMs: 0
+}
+
+CENÁRIO: 7B. Oito pares independentes
+{
+  outcome: 'OK',
+  totalTimeMs: 108,
+  statuses: { COMMITTED: 8 },
+  pids: [
+    31492, 31495,
+    31499, 31497,
+    31498, 31496,
+    31494, 31500
+  ],
+  outsider: null,
+  initialTotal: 160000,
+  finalTotal: 160000,
+  totalPreserved: true,
+  hasNegativeBalance: false,
+  reconciled: true,
+  totalDeadlocks: 0,
+  totalRetries: 0,
+  backoffMs: 0,
+  peakWaitMs: 0,
+  snapshotsWithCycle: 0,
+  wallTimeMs: 116,
+  lockTimeoutMs: 0
+}

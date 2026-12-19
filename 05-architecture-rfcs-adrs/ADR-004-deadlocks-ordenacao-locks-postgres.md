@@ -86,6 +86,8 @@ Prefira comparar cada estratégia consigo mesma, variando a ordem. No `UPDATE` c
 
 ### Provas adicionais da nova suíte
 
+[Resumo dos 18 cenários e amostras do 5A](../00-concurrency-and-locks/04-deadlock/docs/scenarios.log). Tempos de uma execução, separados dos percentis do benchmark.
+
 | Caso | Observação em uma execução |
 | --- | --- |
 | 4C / 4D | R$ 150 contra R$ 100. Só o CHECK devolveu `23514` em 104 ms. A validação antecipada recusou em 2 ms. Nenhum retry. |
