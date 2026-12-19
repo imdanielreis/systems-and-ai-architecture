@@ -5,9 +5,10 @@ async function main() {
   await database.dropTable();
   await database.createTable();
   await postgresAccountModel.initialShift();
-  await postgresAccountModel.runWriteSkewScenario("read_committed");
-  await postgresAccountModel.runWriteSkewScenario("repeatable_read");
-  await postgresAccountModel.runWriteSkewScenario("serializable");
+  await postgresAccountModel.pessimisticProfessional();
+  //   await postgresAccountModel.runWriteSkewScenario("read_committed");
+  //   await postgresAccountModel.runWriteSkewScenario("repeatable_read");
+  //   await postgresAccountModel.runWriteSkewScenario("serializable");
 }
 
 main().catch((error) => {

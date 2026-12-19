@@ -197,6 +197,159 @@ async function runWriteSkewScenario(
   }
 }
 
+function createSignal() {
+  let resolve;
+  const promise = new Promise((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function pessimisticProfessional() {
+  const conn1 = await database.getNewClient();
+  const conn2 = await database.getNewClient();
+  const monitor = await database.getNewClient();
+  const shiftId = 1;
+  const minOnDuty = 1;
+  const holdMs = 300; // abaixo do lock_timeout (2000ms)
+
+  const conn1Locked = createSignal();
+  const conn2AboutToLock = createSignal();
+  const snapshotTaken = createSignal();
+  let conn1Failed = false;
+
+  async function runWorker(
+    client,
+    name,
+    doctorId,
+    { beforeLockAttempt, onLockAcquired, waitBeforeCommit } = {},
+  ) {
+    try {
+      await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
+      await client.query("SET LOCAL lock_timeout = '2000ms'");
+
+      beforeLockAttempt?.();
+
+      const { rows } = await client.query(
+        "SELECT id, name FROM professionals WHERE currently_on_duty = $1 AND shift_id = $2 ORDER BY id FOR UPDATE",
+        [true, shiftId],
+      );
+
+      console.log(`[${name}] lock adquirido:`, rows);
+      onLockAcquired?.();
+
+      if (waitBeforeCommit) {
+        await waitBeforeCommit();
+      }
+
+      const stillActive = rows.some((row) => row.id === doctorId);
+      if (rows.length <= minOnDuty || !stillActive) {
+        await client.query("ROLLBACK");
+        console.log(
+          `[${name}] saída recusada pela regra (mínimo: ${minOnDuty})`,
+        );
+        return;
+      }
+
+      await client.query(
+        "UPDATE professionals SET currently_on_duty = $1, version = version + 1 WHERE id = $2",
+        [false, doctorId],
+      );
+
+      await client.query("COMMIT");
+      console.log(`[${name}] COMMIT concluído | removido id ${doctorId}`);
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => {});
+      console.log(`[${name}] Erro:`, error.code, error.message);
+      throw error;
+    }
+  }
+
+  try {
+    await resetShift(monitor, shiftId);
+
+    const [{ rows: pid1Rows }, { rows: pid2Rows }] = await Promise.all([
+      conn1.query("SELECT pg_backend_pid() AS pid"),
+      conn2.query("SELECT pg_backend_pid() AS pid"),
+    ]);
+    const pid1 = pid1Rows[0].pid;
+    const pid2 = pid2Rows[0].pid;
+
+    console.log(`PIDs | conn1: ${pid1} | conn2: ${pid2}`);
+
+    const conn1Task = runWorker(conn1, "conn1", 1, {
+      onLockAcquired: () => conn1Locked.resolve(),
+      waitBeforeCommit: () =>
+        Promise.all([snapshotTaken.promise, sleep(holdMs)]),
+    })
+      .catch(() => {
+        conn1Failed = true;
+      })
+      .finally(() => {
+        conn1Locked.resolve();
+      });
+
+    const conn2Task = (async () => {
+      try {
+        await conn1Locked.promise;
+        if (conn1Failed) return;
+
+        await runWorker(conn2, "conn2", 2, {
+          beforeLockAttempt: () => conn2AboutToLock.resolve(),
+        }).catch(() => {});
+      } finally {
+        conn2AboutToLock.resolve();
+      }
+    })();
+
+    const monitorTask = (async () => {
+      try {
+        await conn2AboutToLock.promise;
+        if (conn1Failed) return;
+
+        await sleep(100);
+
+        const { rows: locks } = await monitor.query(
+          `SELECT
+             pid,
+             locktype,
+             relation::regclass::text AS table_name,
+             transactionid::text AS xid,
+             mode,
+             granted,
+             pg_blocking_pids(pid) AS blocked_by
+           FROM pg_locks
+           WHERE pid = ANY($1::int[])
+             AND locktype IN ('relation', 'transactionid', 'tuple')
+           ORDER BY granted, pid, locktype, mode`,
+          [[pid1, pid2]],
+        );
+
+        console.log("\nSnapshot pg_locks durante a espera:");
+        console.table(locks);
+      } finally {
+        snapshotTaken.resolve();
+      }
+    })();
+
+    await Promise.all([conn1Task, conn2Task, monitorTask]);
+
+    const { rows } = await monitor.query(
+      "SELECT COUNT(*) AS count FROM professionals WHERE currently_on_duty = $1 AND shift_id = $2",
+      [true, shiftId],
+    );
+    const activeCount = Number(rows[0].count);
+
+    console.log(`Quantidade de médicos de plantão ao final: ${activeCount}`);
+  } finally {
+    await Promise.allSettled([conn1.end(), conn2.end(), monitor.end()]);
+  }
+}
+
 const ISOLATION_LEVELS = {
   read_committed: "READ COMMITTED",
   repeatable_read: "REPEATABLE READ",
@@ -207,6 +360,7 @@ const postgres_account = {
   ISOLATION_LEVELS,
   runWriteSkewScenario,
   initialShift,
+  pessimisticProfessional,
 };
 
 export default postgres_account;
