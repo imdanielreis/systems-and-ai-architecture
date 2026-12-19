@@ -31,9 +31,18 @@ async function leave(client, id) {
   );
 }
 
-async function leaveWork(isolationLevel) {
-  const sqlLevel = ISOLATION_LEVELS[isolationLevel];
+async function resetShift(client, shiftId) {
+  await client.query(
+    "UPDATE professionals SET currently_on_duty = $1 WHERE shift_id = $2",
+    [true, shiftId],
+  );
+}
 
+async function runWriteSkewScenario(
+  isolationLevel,
+  { shiftId = 1, minOnDuty = 1 } = {},
+) {
+  const sqlLevel = ISOLATION_LEVELS[isolationLevel];
   if (!sqlLevel) {
     throw new Error(`Nível de isolamento inválido: ${isolationLevel}`);
   }
@@ -42,80 +51,100 @@ async function leaveWork(isolationLevel) {
   const conn2 = await database.getNewClient();
   const monitor = await database.getNewClient();
 
-  const shiftId = 1;
-
-  let updatedConn1 = false;
-  let updatedConn2 = false;
+  let serializationError = null;
   let removedByConn1 = false;
   let removedByConn2 = false;
+  let updatedConn1 = false;
+  let updatedConn2 = false;
 
   try {
+    await resetShift(monitor, shiftId);
+
+    const [{ rows: pid1Rows }, { rows: pid2Rows }] = await Promise.all([
+      conn1.query("SELECT pg_backend_pid() AS pid"),
+      conn2.query("SELECT pg_backend_pid() AS pid"),
+    ]);
+    const pid1 = pid1Rows[0].pid;
+    const pid2 = pid2Rows[0].pid;
+
     await conn1.query(`BEGIN ISOLATION LEVEL ${sqlLevel}`);
     await conn2.query(`BEGIN ISOLATION LEVEL ${sqlLevel}`);
 
     console.log(
-      isolationLevel,
-      " Cenário: Write Skew (mínimo exigido: 1 médico de plantão)",
+      `\n[${sqlLevel}] Cenário: Write Skew (turno ${shiftId}, mínimo exigido: ${minOnDuty})`,
     );
 
     const { rows: rows1 } = await conn1.query(
-      "SELECT id FROM professionals WHERE currently_on_duty = $1 AND shift_id = $2 ORDER BY id",
+      "SELECT id, name FROM professionals WHERE currently_on_duty = $1 AND shift_id = $2 ORDER BY id",
       [true, shiftId],
-    );
-
-    console.log(
-      "Ativos vistos por conn1:",
-      rows1.length,
-      "| removendo id:",
-      rows1[0]?.id,
     );
 
     const { rows: rows2 } = await conn2.query(
-      "SELECT id FROM professionals WHERE currently_on_duty = $1 AND shift_id = $2 ORDER BY id",
+      "SELECT id, name FROM professionals WHERE currently_on_duty = $1 AND shift_id = $2 ORDER BY id",
       [true, shiftId],
     );
 
+    const doctor1Id = rows1[0]?.id;
+    const doctor1Name = rows1[0]?.name;
+    const doctor2Id = rows2[1]?.id;
+    const doctor2Name = rows1[1]?.name;
+
     console.log(
-      "Ativos vistos por conn2:",
-      rows2.length,
-      "| removendo id:",
-      rows2[1]?.id,
+      `Ativos vistos por conn1: ${rows1.length} | alvo id: ${doctor1Id} - ${doctor1Name}`,
+    );
+    console.log(
+      `Ativos vistos por conn2: ${rows2.length} | alvo id: ${doctor2Id} - ${doctor2Name}`,
     );
 
-    if (rows1.length > 1) {
-      const leaveConn1 = await leave(conn1, rows1[0]?.id);
+    if (rows1.length > minOnDuty && doctor1Id !== undefined) {
+      const res1 = await leave(conn1, doctor1Id);
+      updatedConn1 = res1.rowCount === 1;
       console.log(
-        "Pendente para saída do plantão conn1: ",
-        leaveConn1.rowCount === 1,
+        `UPDATE pendente (conn1, id ${doctor1Id} - ${doctor1Name}): rowCount=${res1.rowCount} (aguardando COMMIT)`,
       );
-      updatedConn1 = leaveConn1.rowCount === 1;
     }
 
-    if (rows2.length > 1) {
-      const leaveConn2 = await leave(conn2, rows2[1]?.id);
+    if (
+      rows2.length > minOnDuty &&
+      doctor2Id !== undefined &&
+      doctor2Id !== doctor1Id
+    ) {
+      const res2 = await leave(conn2, doctor2Id);
+      updatedConn2 = res2.rowCount === 1;
       console.log(
-        "Pendente para saída do plantão do plantão conn2: ",
-        leaveConn2.rowCount === 1,
+        `UPDATE pendente (conn2, id ${doctor2Id} - ${doctor2Name}): rowCount=${res2.rowCount} (aguardando COMMIT)`,
       );
-      updatedConn2 = leaveConn2.rowCount === 1;
     }
+
+    const { rows: locks } = await monitor.query(
+      `SELECT pid, locktype, relation::regclass::text AS table_name, mode, granted
+       FROM pg_locks
+       WHERE pid IN ($1, $2) AND locktype IN ('relation', 'transactionid', 'tuple', 'page')
+       ORDER BY pid, locktype, mode`,
+      [pid1, pid2],
+    );
+    console.table(locks);
 
     await conn1.query("COMMIT");
     removedByConn1 = updatedConn1;
-
-    console.log(`COMMIT conn1 | removido do plantão (id 1): ${removedByConn1}`);
+    console.log(
+      `COMMIT conn1 | removido do plantão (id ${doctor1Id} - ${doctor1Name}): ${removedByConn1}`,
+    );
 
     try {
       await conn2.query("COMMIT");
       removedByConn2 = updatedConn2;
       console.log(
-        `COMMIT conn2 | removido do plantão (id 2): ${removedByConn1}`,
+        `COMMIT conn2 | removido do plantão (id ${doctor2Id} - ${doctor2Name}): ${removedByConn2}`,
       );
     } catch (error) {
       if (error.code === "40001") {
+        serializationError = error;
         removedByConn2 = false;
         await conn2.query("ROLLBACK").catch(() => {});
-        console.log(`[40001] conn2 abortada pelo PostgreSQL: ${error.message}`);
+        console.log(
+          `[40001] ROLLBACK conn2 | id ${doctor2Id} - ${doctor2Name} não foi removido (permaneceu no plantão): ${error.message}`,
+        );
       } else {
         throw error;
       }
@@ -125,35 +154,46 @@ async function leaveWork(isolationLevel) {
       "SELECT COUNT(*) AS count FROM professionals WHERE currently_on_duty = $1 AND shift_id = $2",
       [true, shiftId],
     );
-
     const activeCount = Number(rows[0].count);
-    console.log("Quantidade de médicos de plantão: ", activeCount);
+    const hasAnomaly = activeCount < minOnDuty;
 
-    if (activeCount === 0) {
+    console.log(`Quantidade de médicos de plantão ao final: ${activeCount}`);
+
+    if (hasAnomaly) {
       console.log(
-        isolationLevel,
-        " Cada transação validou o mesmo snapshot",
-        rows1.length,
-        ", mas atualizou linhas diferentes",
-        rows1[0]?.id,
-        ", ",
-        rows2[1]?.id,
-        ". Como não houve conflito na mesma linha, ambos os commits passaram e o hospital ficou sem médicos :(",
+        `[WRITE SKEW DETECTADO · ${sqlLevel}] conn1 leu ${rows1.length} e conn2 leu ${rows2.length} ativos, mas atualizaram linhas diferentes (${doctor1Id} - ${doctor1Name} e ${doctor2Id} - ${doctor2Name}). Sem conflito na mesma linha, ambos os commits passaram e o mínimo (${minOnDuty}) foi violado.`,
+      );
+    } else if (serializationError) {
+      console.log(
+        `[OK · WRITE SKEW EVITADO · ${sqlLevel}] O PostgreSQL detectou a dependência cruzada (SSI) e abortou conn2 (40001), preservando ${activeCount} médico(s) ativo(s).`,
+      );
+    } else {
+      console.log(
+        `[OK · ${sqlLevel}] Invariante preservada (${activeCount} ativo(s), mínimo: ${minOnDuty}).`,
       );
     }
+
+    return {
+      isolationLevel,
+      sqlLevel,
+      activeCount,
+      minOnDuty,
+      hasAnomaly,
+      removedByConn1,
+      removedByConn2,
+      serializationError: serializationError
+        ? { code: serializationError.code, message: serializationError.message }
+        : null,
+      locks,
+    };
   } catch (error) {
-    await conn1.query("ROLLBACK").catch(() => {});
-    await monitor.query("ROLLBACK").catch(() => {});
+    await Promise.allSettled([
+      conn1.query("ROLLBACK"),
+      conn2.query("ROLLBACK"),
+    ]);
     throw error;
   } finally {
-    await conn1.end();
-    await conn2.end();
-
-    await monitor.query("UPDATE professionals SET currently_on_duty = $1", [
-      true,
-    ]);
-
-    await monitor.end();
+    await Promise.allSettled([conn1.end(), conn2.end(), monitor.end()]);
   }
 }
 
@@ -165,7 +205,7 @@ const ISOLATION_LEVELS = {
 
 const postgres_account = {
   ISOLATION_LEVELS,
-  leaveWork,
+  runWriteSkewScenario,
   initialShift,
 };
 
