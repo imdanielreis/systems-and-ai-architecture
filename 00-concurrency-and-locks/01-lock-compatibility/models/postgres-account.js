@@ -21,9 +21,11 @@ async function sendInitialAccount() {
 }
 
 async function proveLockCompatibility({
-  scenario = "insert_same_pk",
+  strategy,
+  scenario = strategy || "insert_same_pk",
   targetAccountId = 3,
-  holdTimeMs = 1500,
+  thinkTimeMs,
+  holdTimeMs = thinkTimeMs ?? 1500,
   rollback = false,
   lockTimeoutMs = 1000,
   silent = false,
@@ -87,7 +89,9 @@ async function proveLockCompatibility({
     const conn2Task = (async () => {
       try {
         await conn2.query("BEGIN");
-        await conn2.query(`SET LOCAL lock_timeout = '${safeLockTimeoutMs}ms'`);
+        await conn2.query("SELECT set_config('lock_timeout', $1, true)", [
+          `${safeLockTimeoutMs}ms`,
+        ]);
         if (scenario === "update_same_row") {
           await conn2.query(
             "UPDATE accounts SET balance = balance - 50 WHERE id = $1",

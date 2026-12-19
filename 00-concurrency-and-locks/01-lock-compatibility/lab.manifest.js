@@ -9,7 +9,7 @@ export default {
     "Demonstra como duas transações coexistem com RowExclusiveLock na tabela, mas entram em fila via ShareLock no transactionid quando disputam a mesma chave.",
   inputs: [
     {
-      name: "scenario",
+      name: "strategy",
       label: "Cenário de Disputa",
       type: "select",
       default: "insert_same_pk",
@@ -38,20 +38,20 @@ export default {
       ]
     },
     {
-      name: "holdTimeMs",
-      label: "Tempo que conn1 segura a transação (ms)",
+      name: "thinkTimeMs",
+      label: "Tempo de processamento simulado (ms)",
       type: "number",
       default: 1200,
-      min: 200,
+      min: 0,
       max: 10000
     },
     {
       name: "lockTimeoutMs",
-      label: "lock_timeout da conn2 (ms)",
+      label: "Timeout de lock (ms)",
       type: "number",
       default: 700,
       min: 100,
-      max: 8000
+      max: 10000
     }
   ],
 
