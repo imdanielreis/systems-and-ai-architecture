@@ -2,7 +2,7 @@ import { sleep } from "./async-helpers.js";
 
 export async function runWithRetry(
   fn,
-  { maxRetries = 5, baseDelayMs = 5, maxDelayMs = 100 } = {},
+  { maxRetries = 5, baseDelayMs = 5, maxDelayMs = 100, initialError = null } = {},
 ) {
   let retries = 0;
   let totalDelayMs = 0;
@@ -10,6 +10,7 @@ export async function runWithRetry(
 
   for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
     try {
+      if (attempt === 0 && initialError) throw initialError;
       const result = await fn(attempt);
       return { result, retries, totalDelayMs, lastError };
     } catch (error) {

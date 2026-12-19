@@ -168,57 +168,61 @@ export async function runWriteSkewScenario(
           detail: error.message,
         });
 
-        if (isolationLevel === "serializable" && enableRetry && doctor2) {
+        if (isolationLevel === "serializable" && enableRetry && maxRetries > 0 && doctor2) {
           const retryStart = elapsed();
           const retryRun = await runWithRetry(
             async () => {
-              await conn2.query(`BEGIN ISOLATION LEVEL ${sqlLevel}`);
-              await conn2.query(
-                "SELECT set_config('lock_timeout', $1, true)",
-                [`${lockTimeoutMs}ms`],
-              );
-              const freshRows = await selectActiveProfessionalsOnShift(
-                conn2,
-                shiftId,
-              );
-              const stillActive = freshRows.some(
-                (row) => row.id === doctor2.id,
-              );
-              if (freshRows.length <= minOnDuty || !stillActive) {
-                await conn2.query("ROLLBACK");
+              try {
+                await conn2.query(`BEGIN ISOLATION LEVEL ${sqlLevel}`);
+                await conn2.query(
+                  "SELECT set_config('lock_timeout', $1, true)",
+                  [`${lockTimeoutMs}ms`],
+                );
+                const freshRows = await selectActiveProfessionalsOnShift(
+                  conn2,
+                  shiftId,
+                );
+                const stillActive = freshRows.some(
+                  (row) => row.id === doctor2.id,
+                );
+                if (freshRows.length <= minOnDuty || !stillActive) {
+                  await conn2.query("ROLLBACK");
+                  return {
+                    removed: false,
+                    outcome: "refused_after_retry",
+                    seenActive: freshRows.length,
+                  };
+                }
+                await leave(conn2, doctor2.id);
+                await conn2.query("COMMIT");
                 return {
-                  removed: false,
-                  outcome: "refused_after_retry",
+                  removed: true,
+                  outcome: "committed_after_retry",
                   seenActive: freshRows.length,
                 };
+              } catch (attemptError) {
+                await conn2.query("ROLLBACK");
+                throw attemptError;
               }
-              await leave(conn2, doctor2.id);
-              await conn2.query("COMMIT");
-              return {
-                removed: true,
-                outcome: "committed_after_retry",
-                seenActive: freshRows.length,
-              };
             },
-            { maxRetries, baseDelayMs },
-          ).catch(async (retryError) => {
-            await conn2.query("ROLLBACK").catch(() => {});
-            throw retryError;
+            { maxRetries, baseDelayMs, initialError: error },
+          ).catch((retryError) => {
+            if (retryError.code !== "40001") throw retryError;
+            return { retries: retryError.retries, result: { removed: false, outcome: "exhausted" } };
           });
 
-          retries = retryRun.retries + 1;
+          retries = retryRun.retries;
           retryOutcome = retryRun.result.outcome;
           removedByConn2 = retryRun.result.removed;
-          log(
-            `[RETRY conn2] tentativas=${retries} | desfecho=${retryOutcome} | ativos lidos=${retryRun.result.seenActive}`,
-          );
+          const exhausted = retryOutcome === "exhausted";
+          log(`[RETRY conn2] tentativas=${retries} | desfecho=${retryOutcome}`);
           timeline.push({
             label: `conn2 retry (${pid2})`,
             startMs: retryStart,
             endMs: elapsed(),
-            status: "wait",
+            status: exhausted ? "error" : "wait",
             badge: `RETRY (${retries}x)`,
-            detail: `Reavaliou com ${retryRun.result.seenActive} ativo(s): ${retryOutcome}`,
+            detail: exhausted ? "Limite de retries atingido" : `Reavaliou com ${retryRun.result.seenActive} ativo(s): ${retryOutcome}`,
           });
         }
       } else {
@@ -246,6 +250,7 @@ export async function runWriteSkewScenario(
     }
 
     return {
+      failedCount: serializationError && (!retryOutcome || retryOutcome === "exhausted") ? 1 : 0,
       scenario: isolationLevel,
       isolationLevel,
       sqlLevel,
