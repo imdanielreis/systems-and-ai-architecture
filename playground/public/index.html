@@ -88,6 +88,18 @@
         <div id="metrics-grid" class="metrics-grid"></div>
 
         <!-- 3. Timeline dos Workers -->
+        <section class="card hidden" id="wait-graph">
+          <div class="card-header">
+            <h3>Quem está esperando quem?</h3>
+            <div class="field">
+              <select aria-label="Amostra do grafo de espera"></select>
+            </div>
+          </div>
+          <span class="card-sub">A seta aponta para quem bloqueia. Em vermelho, um ciclo observado.</span>
+          <svg viewBox="0 0 520 320" role="img" aria-label="Grafo de espera" style="width:100%;max-width:560px;margin:auto"></svg>
+          <p aria-live="polite"></p>
+        </section>
+
         <div id="timeline-card" class="card hidden">
           <div class="card-header">
             <h3>Linha do Tempo das Conexões (Workers)</h3>

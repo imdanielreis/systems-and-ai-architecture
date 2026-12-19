@@ -1,3 +1,5 @@
+import { renderWaitGraph } from "./wait-graph.js";
+
 const state = {
   labs: [],
   activeLab: null
@@ -218,26 +220,8 @@ function renderResults(result) {
 
   // 4. pg_locks Snapshot
   const locks = result.pgLocksSnapshot || [];
-  if (locks.length > 0) {
-    el.locksCard.classList.remove("hidden");
-    el.locksTbody.innerHTML = "";
-    for (const row of locks) {
-      const tr = document.createElement("tr");
-      if (row.granted === false) tr.className = "blocked-row";
-      tr.innerHTML = `
-        <td>${row.pid}</td>
-        <td>${row.locktype}</td>
-        <td>${row.transactionid ?? "—"}</td>
-        <td>${row.blocked_by?.join(", ") || "—"}</td>
-        <td>${row.table_name ?? "null"}</td>
-        <td>${row.mode}</td>
-        <td class="${row.granted ? "badge-true" : "badge-false"}">${row.granted}</td>
-      `;
-      el.locksTbody.appendChild(tr);
-    }
-  } else {
-    el.locksCard.classList.add("hidden");
-  }
+  renderLocks(locks);
+  renderWaitGraph(result.waitGraph, renderLocks);
 
   // 5. Logs
   const logs = result.logs || [];
@@ -298,3 +282,26 @@ async function init() {
 }
 
 init();
+
+function renderLocks(locks) {
+  if (locks.length > 0) {
+    el.locksCard.classList.remove("hidden");
+    el.locksTbody.innerHTML = "";
+    for (const row of locks) {
+      const tr = document.createElement("tr");
+      if (row.granted === false) tr.className = "blocked-row";
+      tr.innerHTML = `
+        <td>${row.pid}</td>
+        <td>${row.locktype}</td>
+        <td>${row.transactionid ?? "—"}</td>
+        <td>${row.blocked_by?.join(", ") || "—"}</td>
+        <td>${row.table_name ?? "null"}</td>
+        <td>${row.mode}</td>
+        <td class="${row.granted ? "badge-true" : "badge-false"}">${row.granted}</td>
+      `;
+      el.locksTbody.appendChild(tr);
+    }
+  } else {
+    el.locksCard.classList.add("hidden");
+  }
+}
