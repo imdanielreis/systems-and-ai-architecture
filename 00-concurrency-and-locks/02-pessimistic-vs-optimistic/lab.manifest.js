@@ -95,7 +95,23 @@ export default {
       type: "number",
       default: 50,
       min: 0,
-      max: 1000
+      max: 5000
+    },
+    {
+      name: "lockTimeoutMs",
+      label: "Timeout de lock (ms)",
+      type: "number",
+      default: 3000,
+      min: 100,
+      max: 10000
+    },
+    {
+      name: "maxRetries",
+      label: "Máximo de retries",
+      type: "number",
+      default: 100,
+      min: 0,
+      max: 500
     }
   ],
 
