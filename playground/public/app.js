@@ -157,8 +157,10 @@ function renderResults(result) {
 
   // 1. Verdict
   const verdict = result.verdict || { status: "ok", headline: "Execução concluída" };
-  el.verdictCard.className = `verdict-card ${verdict.status === "anomaly" ? "anomaly" : "ok"}`;
+  const failed = verdict.status === "error";
+  el.verdictCard.className = `verdict-card ${failed || verdict.status === "anomaly" ? "anomaly" : "ok"}`;
   el.verdictBadge.textContent =
+    failed ? "FALHA TÉCNICA" :
     verdict.status === "anomaly" ? "ANOMALIA DETECTADA" : "CONSISTÊNCIA / COMPORTAMENTO ESPERADO";
   el.verdictHeadline.textContent = verdict.headline;
   el.verdictDetail.textContent = verdict.detail || "";

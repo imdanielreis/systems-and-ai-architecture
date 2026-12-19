@@ -75,7 +75,11 @@ export default {
   ],
 
   async run(params) {
-    if (!Number.isInteger(params.minOnDuty) || params.minOnDuty < 1 || params.minOnDuty > (params.workers > 2 ? params.professionalsPerShift || params.workers : 2)) {
+    const size = params.workers > 2 ? params.professionalsPerShift || params.workers : 2;
+    if (size < params.workers) {
+      throw new RangeError("Cada worker precisa de um médico diferente no turno.");
+    }
+    if (!Number.isInteger(params.minOnDuty) || params.minOnDuty < 1 || params.minOnDuty > size) {
       throw new RangeError("O mínimo precisa ficar entre 1 e o número de médicos do turno.");
     }
     return withEnvironment(() => runScenario(params));
@@ -83,7 +87,6 @@ export default {
 };
 
 async function runScenario(params) {
-
   const isBenchmark = params.workers > 2;
   const result = isBenchmark
     ? await postgresAccount.runContentionBenchmark({
@@ -164,10 +167,7 @@ async function runScenario(params) {
 
   return {
     verdict: {
-      status:
-        result.hasAnomaly || result.failedCount > 0
-          ? "anomaly"
-          : "ok",
+      status: result.hasAnomaly ? "anomaly" : result.failedCount ? "error" : "ok",
       headline,
       detail,
     },
