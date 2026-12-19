@@ -50,7 +50,7 @@ export async function runContentionBenchmark({
   minOnDuty = 1,
   maxRetries = 10,
   baseDelayMs = 5,
-  holdMs = 0,
+  thinkTimeMs = 0,
   lockTimeoutMs = 3000,
 } = {}) {
   const isPessimistic = strategy === "pessimistic_for_update";
@@ -80,7 +80,7 @@ export async function runContentionBenchmark({
     const elapsed = () => Date.now() - startedAt;
 
     log(
-      `\n[BENCHMARK · ${sqlLevel}] workers=${workers} | minOnDuty=${minOnDuty} | maxRetries=${isPessimistic ? 0 : maxRetries}`,
+      `\n[BENCHMARK · ${sqlLevel}] workers=${workers} | minOnDuty=${minOnDuty} | thinkTimeMs=${thinkTimeMs} | lockTimeoutMs=${lockTimeoutMs} | maxRetries=${isPessimistic ? 0 : maxRetries}`,
     );
 
     const workerPromises = Array.from({ length: workers }, async (_, index) => {
@@ -96,7 +96,9 @@ export async function runContentionBenchmark({
             : `BEGIN ISOLATION LEVEL ${sqlLevel}`;
 
           await client.query(beginSql);
-          await client.query(`SET LOCAL lock_timeout = '${lockTimeoutMs}ms'`);
+          await client.query("SELECT set_config('lock_timeout', $1, true)", [
+            `${lockTimeoutMs}ms`,
+          ]);
 
           const activeRows = await selectActiveProfessionalsOnShift(
             client,
@@ -104,8 +106,8 @@ export async function runContentionBenchmark({
             { forUpdate: isPessimistic },
           );
 
-          if (holdMs > 0) {
-            await sleep(holdMs);
+          if (thinkTimeMs > 0) {
+            await sleep(thinkTimeMs);
           }
 
           const stillActive = activeRows.some((row) => row.id === doctorId);
@@ -184,7 +186,7 @@ export async function runContentionBenchmark({
     });
 
     const monitorPromise = (async () => {
-      await sleep(Math.min(50, Math.max(10, holdMs || 20)));
+      await sleep(Math.min(50, Math.max(10, thinkTimeMs || 20)));
       const result = await monitor.query(
         `SELECT pid, locktype, relation::regclass::text AS table_name, mode, granted, pg_blocking_pids(pid) AS blocked_by
          FROM pg_locks

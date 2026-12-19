@@ -29,7 +29,23 @@ export default {
       type: "number",
       default: 2,
       min: 2,
-      max: 30,
+      max: 50,
+    },
+    {
+      name: "thinkTimeMs",
+      label: "Tempo de processamento simulado (ms)",
+      type: "number",
+      default: 0,
+      min: 0,
+      max: 5000,
+    },
+    {
+      name: "lockTimeoutMs",
+      label: "Timeout de lock (ms)",
+      type: "number",
+      default: 3000,
+      min: 100,
+      max: 10000,
     },
     {
       name: "minOnDuty",
@@ -41,7 +57,7 @@ export default {
     },
     {
       name: "maxRetries",
-      label: "Máximo de Retries (SERIALIZABLE 40001)",
+      label: "Máximo de retries",
       type: "number",
       default: 10,
       min: 0,
@@ -59,14 +75,20 @@ export default {
           workers: params.workers,
           minOnDuty: params.minOnDuty,
           maxRetries: params.maxRetries,
+          thinkTimeMs: params.thinkTimeMs,
+          lockTimeoutMs: params.lockTimeoutMs,
         })
       : params.strategy === "pessimistic_for_update"
         ? await postgresAccount.pessimisticProfessional({
             minOnDuty: params.minOnDuty,
+            thinkTimeMs: params.thinkTimeMs || 300,
+            lockTimeoutMs: params.lockTimeoutMs,
           })
         : await postgresAccount.runWriteSkewScenario(params.strategy, {
             minOnDuty: params.minOnDuty,
             maxRetries: params.maxRetries,
+            thinkTimeMs: params.thinkTimeMs,
+            lockTimeoutMs: params.lockTimeoutMs,
           });
 
     let headline = `Invariante preservada (${result.activeCount} ativo(s), mínimo: ${result.minOnDuty})`;

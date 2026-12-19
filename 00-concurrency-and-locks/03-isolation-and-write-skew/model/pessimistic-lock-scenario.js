@@ -10,7 +10,8 @@ import {
 export async function pessimisticProfessional({
   shiftId = 1,
   minOnDuty = 1,
-  holdMs = 300,
+  thinkTimeMs = 300,
+  lockTimeoutMs = 3000,
 } = {}) {
   const conn1 = await database.getNewClient();
   const conn2 = await database.getNewClient();
@@ -43,7 +44,9 @@ export async function pessimisticProfessional({
     const tStart = elapsed();
     try {
       await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
-      await client.query("SET LOCAL lock_timeout = '2000ms'");
+      await client.query("SELECT set_config('lock_timeout', $1, true)", [
+        `${lockTimeoutMs}ms`,
+      ]);
 
       beforeLockAttempt?.();
 
@@ -118,7 +121,7 @@ export async function pessimisticProfessional({
     const conn1Task = runWorker(conn1, "conn1", pid1, 1, {
       onLockAcquired: () => conn1Locked.resolve(),
       waitBeforeCommit: () =>
-        Promise.all([snapshotTaken.promise, sleep(holdMs)]),
+        Promise.all([snapshotTaken.promise, sleep(thinkTimeMs)]),
     })
       .then((removed) => {
         removedByConn1 = removed;

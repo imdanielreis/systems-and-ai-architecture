@@ -1,3 +1,4 @@
+import { sleep } from "./async-helpers.js";
 import database from "../infra/database-postgres.js";
 import { ISOLATION_LEVELS } from "./isolation-levels.js";
 import { runWithRetry } from "./retry-helper.js";
@@ -16,6 +17,8 @@ export async function runWriteSkewScenario(
     enableRetry = true,
     maxRetries = 3,
     baseDelayMs = 10,
+    lockTimeoutMs = 3000,
+    thinkTimeMs = 0,
   } = {},
 ) {
   const sqlLevel = ISOLATION_LEVELS[isolationLevel];
@@ -56,8 +59,12 @@ export async function runWriteSkewScenario(
 
     await conn1.query(`BEGIN ISOLATION LEVEL ${sqlLevel}`);
     await conn2.query(`BEGIN ISOLATION LEVEL ${sqlLevel}`);
-    await conn1.query("SET LOCAL lock_timeout = '3000ms'");
-    await conn2.query("SET LOCAL lock_timeout = '3000ms'");
+    await conn1.query("SELECT set_config('lock_timeout', $1, true)", [
+      `${lockTimeoutMs}ms`,
+    ]);
+    await conn2.query("SELECT set_config('lock_timeout', $1, true)", [
+      `${lockTimeoutMs}ms`,
+    ]);
 
     log(
       `\n[${sqlLevel}] Cenário: Write Skew (turno ${shiftId}, mínimo exigido: ${minOnDuty})`,
@@ -67,6 +74,10 @@ export async function runWriteSkewScenario(
     const rows1 = await selectActiveProfessionalsOnShift(conn1, shiftId);
     const t2Start = elapsed();
     const rows2 = await selectActiveProfessionalsOnShift(conn2, shiftId);
+
+    if (thinkTimeMs > 0) {
+      await sleep(thinkTimeMs);
+    }
 
     const doctor1 = rows1[0] ?? null;
     const doctor2 = rows2[1] ?? rows2[0] ?? null;
@@ -162,7 +173,10 @@ export async function runWriteSkewScenario(
           const retryRun = await runWithRetry(
             async () => {
               await conn2.query(`BEGIN ISOLATION LEVEL ${sqlLevel}`);
-              await conn2.query("SET LOCAL lock_timeout = '3000ms'");
+              await conn2.query(
+                "SELECT set_config('lock_timeout', $1, true)",
+                [`${lockTimeoutMs}ms`],
+              );
               const freshRows = await selectActiveProfessionalsOnShift(
                 conn2,
                 shiftId,
