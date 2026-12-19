@@ -8,31 +8,60 @@ export async function resetEnvironment() {
   await postgresAccountModel.initialShift();
 }
 
-export async function runAllScenarios() {
+export async function runAllScenarios({ workers = 10, maxRetries = 10 } = {}) {
   await resetEnvironment();
 
-  const results = [
+  const classicResults = [
     await postgresAccountModel.runWriteSkewScenario("read_committed"),
     await postgresAccountModel.runWriteSkewScenario("repeatable_read"),
     await postgresAccountModel.runWriteSkewScenario("serializable"),
     await postgresAccountModel.pessimisticProfessional(),
   ];
 
-  console.log("\nResumo comparativo dos cenários:");
+  console.log("\nResumo comparativo (cenário clássico 2 conexões):");
   console.table(
-    results.map((r) => ({
+    classicResults.map((r) => ({
       cenario: r.sqlLevel,
       ativosFinal: r.activeCount,
       minimoExigido: r.minOnDuty,
       anomalia: r.hasAnomaly,
       siReadLock: r.hasSIReadLock,
       erro40001: r.serializationError?.code ?? "-",
+      retries: r.retries ?? 0,
       conn1Removeu: r.removedByConn1,
       conn2Removeu: r.removedByConn2,
     })),
   );
 
-  return results;
+  const contentionResults = [
+    await postgresAccountModel.runContentionBenchmark({
+      strategy: "serializable",
+      workers,
+      maxRetries,
+    }),
+    await postgresAccountModel.runContentionBenchmark({
+      strategy: "pessimistic_for_update",
+      workers,
+    }),
+  ];
+
+  console.log(`\nResumo comparativo de latência (${workers} workers simultâneos):`);
+  console.table(
+    contentionResults.map((r) => ({
+      cenario: r.sqlLevel,
+      workers: r.workers,
+      ativosFinal: r.activeCount,
+      anomalia: r.hasAnomaly,
+      duracaoMs: r.totalDurationMs,
+      p50Ms: r.latencyP50Ms,
+      p95Ms: r.latencyP95Ms,
+      retries40001: r.totalRetries,
+      excedeuRetries: r.exceededRetriesCount,
+      timeouts: r.timeoutCount,
+    })),
+  );
+
+  return { classicResults, contentionResults };
 }
 
 const isDirectRun =
