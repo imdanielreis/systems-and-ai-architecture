@@ -13,67 +13,81 @@ No [ADR-001](./ADR-001-concurrency-control-account-balances.md), o problema cabi
 
 No laboratório `03-isolation-and-write-skew`, o turno 1 começa com 2 médicos ativos (`Ana` e `Bruno`). Duas transações concorrentes (`conn1` e `conn2`) consultam o turno ao mesmo tempo, veem `2 > 1` e cada uma tenta tirar um médico **diferente** do plantão:
 
-- Em `READ COMMITTED`, cada query vê o snapshot mais recente já commitado. Como `conn1` e `conn2` atualizam tuplas diferentes (`id = 1` e `id = 2`), não há conflito de escrita direta. Os dois `COMMIT`s passam e o turno termina com **0 médicos ativos**.
-- Em `REPEATABLE READ` (Snapshot Isolation), as duas transações operam sobre o mesmo snapshot congelado. Mesmo assim, o PostgreSQL só aborta por conflito quando duas transações tentam escrever na **mesma linha**. Atualizações disjuntas continuam passando — **Snapshot Isolation não impede Write Skew**.
-- Em `SERIALIZABLE` (SSI — *Serializable Snapshot Isolation*), o PostgreSQL mantém *predicate locks* (`SIReadLock`) sobre o que cada transação leu. Eles não bloqueiam leituras nem escritas durante a transação, mas permitem detectar o ciclo de dependência cruzada leitura→escrita na hora do `COMMIT`, abortando `conn2` com `SQLSTATE 40001`.
-- Em `READ COMMITTED + SELECT ... FOR UPDATE`, travamos as linhas ativas em ordem determinística (`ORDER BY id`). A segunda transação espera na fila do banco até o `COMMIT` da primeira, reavalia a query com o estado atualizado (apenas 1 médico ativo) e recusa a saída pela própria regra de negócio — sem erro `40001`.
+- Em `READ COMMITTED`, cada consulta enxerga os dados commitados até o início daquela consulta. Aqui as duas leituras acontecem antes do primeiro `COMMIT`. Como Ana e Bruno atualizam linhas diferentes, os dois conseguem sair.
+- Em `REPEATABLE READ`, cada transação usa seu próprio snapshot estável. As duas enxergam os mesmos 2 médicos neste teste. Congelar a leitura não resolve a dependência entre as decisões.
+- Em `SERIALIZABLE`, o PostgreSQL usa SSI (*Serializable Snapshot Isolation*). O `SIReadLock` ajuda a rastrear dependências sem bloquear quem escreve. O banco pode abortar uma transação preventivamente com `40001`, inclusive durante uma instrução. No cenário clássico do lab aconteceu no `COMMIT` de `conn2`. A aplicação não pode depender de quem vai perder a disputa nem de quando isso vai acontecer.
+- Em `READ COMMITTED + FOR UPDATE`, travamos as linhas ativas em ordem de `id`. Depois da espera, o PostgreSQL reavalia o `WHERE` na versão atualizada da linha de Ana. Ela deixou de atender ao filtro. Sobra Bruno, que recusa a própria saída.
+- Também dá pra travar só a linha do turno em `shifts` e consultar os médicos **na próxima instrução**, já com o lock adquirido. Em `READ COMMITTED` essa consulta começa com um novo snapshot.
 
-A pergunta que orientou esta decisão foi: **se `SERIALIZABLE` parece mais rápido porque não bloqueia na leitura, ele é mesmo a melhor escolha em produção?**
+A pergunta que orientou esta decisão foi: **se o `SERIALIZABLE` deixa os dois avançarem na leitura, quando vale a pena esperar na fila do `FOR UPDATE`?**
 
 ## Decisão
 
-1. **Não confiar em `REPEATABLE READ` para invariantes entre múltiplas linhas.** Ele protege contra *non-repeatable read* e *lost update* na mesma tupla, mas deixa Write Skew passar silenciosamente.
-2. **Para invariantes de escopo conhecido e alta contenção, preferir lock pessimista (`READ COMMITTED + SELECT ... FOR UPDATE`)** — ou travar a **entidade pai** (`SELECT ... FROM shifts WHERE id = $1 FOR UPDATE`) quando novas linhas podem entrar no conjunto (*phantoms*). Sempre ordenar as linhas travadas (`ORDER BY id`) para evitar deadlocks (`40P01`) e configurar timeout por transação.
-3. **Para regras complexas que cruzam várias tabelas ou predicados dinâmicos (sem uma linha pai clara), usar `SERIALIZABLE` (SSI) com retry obrigatório na aplicação** para `SQLSTATE 40001`. Usar `SERIALIZABLE` sem retry não é aceitável em produção: a transação abortada precisa ser reexecutada do zero (com limite de tentativas, backoff exponencial + full jitter e sem efeitos colaterais externos antes do `COMMIT`).
-4. **Padronizar `lock_timeout` parametrizado em todos os laboratórios** com `SELECT set_config('lock_timeout', $1, true)` (equivalente seguro ao `SET LOCAL`, evitando interpolação de strings em SQL). O mesmo contrato mínimo de inputs foi unificado nos 3 labs da pasta `00-concurrency-and-locks`: `strategy`, `workers`, `thinkTimeMs` e `lockTimeoutMs`.
+1. Para a saída de plantão, em um turno pequeno e muito disputado, usar **`READ COMMITTED + SELECT ... FOR UPDATE` nos médicos ativos**, com transação curta. Essa é a operação que reproduzimos no laboratório.
+2. Quando a regra envolver a composição do turno (entrada, saída, exclusão ou transferência), preferir **travar o turno** se conseguirmos aplicar o mesmo protocolo em todos os caminhos de escrita. Numa transferência, travar os dois turnos em ordem de `id` antes de validar a cobertura de cada um. Isso vale também pro job que roda de madrugada e pro ajuste manual do administrador.
+3. Para predicados dinâmicos ou regras que cruzam tabelas sem um ponto claro de sincronização, usar **`SERIALIZABLE`** nas transações que participam da regra. Aqui escolhemos repetir a transação inteira em caso de `40001`, incluindo a leitura e a decisão. Definir limite, backoff exponencial com *full jitter* e tratamento da falha final. Deixar efeitos externos, como avisar o médico, para depois do `COMMIT`.
+4. Manter o contrato comum dos labs (`strategy`, `workers`, `thinkTimeMs` e `lockTimeoutMs`). Aplicar o timeout dentro da transação com `SELECT set_config('lock_timeout', $1, true)`. Adquirir locks em ordem consistente reduz o risco de deadlock. Ainda podemos receber `40P01` por outras dependências.
 
-### Matriz de Decisão
+### Matriz de decisão
 
-| Estratégia | Evita Write Skew? | Erro Esperado na Aplicação | Comportamento / Latência | Quando Usar |
-| :--- | :---: | :--- | :--- | :--- |
-| `READ COMMITTED` (sem lock) | Não | Nenhum | Mínima | Operações independentes sem invariante entre linhas |
-| `REPEATABLE READ` (Snapshot Isolation) | Não | `40001` apenas em conflito na mesma linha | Baixa | Relatórios e leituras consistentes sem regra cruzada de escrita |
-| `SERIALIZABLE` (SSI + retry) | **Sim** | `40001` (`serialization_failure`) — exige retry | Rápido em baixa contenção; cauda (`p95`) degrada sob disputa intensa | Regras complexas multi-tabela onde travar manualmente é frágil |
-| `READ COMMITTED + SELECT ... FOR UPDATE` | **Sim** (linhas existentes) | `55P03` (`lock_timeout`) em espera excessiva | Fila ordenada no banco; sem trabalho descartado | Alta contenção sobre conjunto conhecido; evita loops de retry |
-| Lock na entidade pai (`shifts WHERE id = $1 FOR UPDATE`) | **Sim** (inclui inserções novas / *phantoms*) | `55P03` (`lock_timeout`) | Serializa todo o turno | Melhor equilíbrio quando há uma linha pai natural (turno, agenda, conta) |
+| Estratégia | Protege a regra do plantão? | O que observar |
+| :--- | :--- | :--- |
+| `READ COMMITTED` sem lock explícito | Não | Os dois commits podem passar sem erro |
+| `REPEATABLE READ` | Não | A leitura permanece estável, mas as escritas são disjuntas |
+| `SERIALIZABLE` | Sim, com as transações relevantes seguindo a estratégia | Aborts `40001`, tentativas por pedido e backoff |
+| `FOR UPDATE` nos profissionais | Sim, para essas saídas sobre o conjunto existente | Espera, quantidade de linhas travadas e timeout `55P03` |
+| `FOR UPDATE` no turno | Sim, seguindo o protocolo acima | Uma fila por turno, inclusive para operações que poderiam avançar juntas |
+
+Travar os registros encontrados não reserva um espaço para registros que ainda não existem. E inserir mais um médico ativo, por si só, não viola o mínimo de um. O problema dos *phantoms* fica mais evidente se a regra mudar para *"no máximo 10 médicos por turno"*. Com 9 ativos, dois cadastros concorrentes podem enxergar a mesma vaga. O lock no turno funciona se os dois cadastros travarem o turno **antes** de contar.
 
 ### O que precisa continuar valendo
 
-- **Invariante preservada:** `activeCount >= minOnDuty` em 100% das execuções protegidas, independente do número de workers simultâneos.
-- **Retry apenas onde faz sentido:** o helper `runWithRetry` só repete erros `SQLSTATE 40001`. Timeouts (`55P03`), violações de constraint e erros inesperados sobem imediatamente.
-- **Ordenação determinística:** todo `SELECT ... FOR UPDATE` em conjunto deve usar `ORDER BY id` para eliminar inversão de ordem de aquisição de locks (`40P01`).
-- **Observabilidade de SSI na `pg_locks`:** ao inspecionar `pg_locks` antes do `COMMIT` em `SERIALIZABLE`, o filtro de `locktype` precisa incluir `'page'` (`locktype IN ('relation', 'transactionid', 'tuple', 'page')`), porque o PostgreSQL pode promover `SIReadLock` de tupla para página ou relação.
+- Começar com pelo menos `minOnDuty` médicos e conferir o mínimo **em cada turno** no final. Somar tudo pode esconder um turno vazio.
+- Separar saída confirmada, recusa pela regra, timeout, retries esgotados e outros erros. O mínimo pode ser preservado mesmo quando um pedido falha.
+- O helper do lab repete só `40001`. Com `maxRetries = 0`, a primeira falha encerra o pedido. A demonstração com duas conexões força uma ordem específica e trata o conflito esperado no segundo commit. No benchmark, o retry envolve a tentativa completa.
+- Inspecionar `pg_locks` pelos PIDs dos workers, incluindo `tuple`, `page`, `relation` e `transactionid`. O plano de execução influencia a granularidade do `SIReadLock`. Uma amostra pode perder um lock de curta duração.
 
 ## O que medimos
 
 ### 1. Cenário clássico (2 conexões)
 
-- Em `READ COMMITTED` e `REPEATABLE READ`: `conn1` e `conn2` concluíram `COMMIT` em linhas distintas; o turno terminou com `0` médicos ativos (`hasAnomaly: true`).
-- Em `SERIALIZABLE`: `SIReadLock` apareceu em `pg_locks` antes do `COMMIT`, `conn2` recebeu `40001` e, com retry automático, reabriu a transação, leu `1` médico ativo e recusou a saída pela regra (`refused_after_retry`).
-- Em `READ COMMITTED + FOR UPDATE`: `conn2` apareceu em `pg_locks` bloqueada por `conn1` (`pg_blocking_pids`), esperou o `COMMIT`, reavaliou com `1` médico ativo e fez `ROLLBACK` limpo pela regra.
+Em `READ COMMITTED` e `REPEATABLE READ` o turno ficou vazio. Em `SERIALIZABLE`, Bruno recebeu `40001`, abriu outra transação e recusou a saída (`refused_after_retry`). Nas duas estratégias de lock, Bruno esperou e ficou de plantão. Dá pra conferir quem estava bloqueando quem com `pg_blocking_pids`.
 
-### 2. Benchmark de contenção (30 workers simultâneos)
+### 2. Benchmark de contenção (30 workers)
 
-No `runContentionBenchmark` com `workers = 30`, `minOnDuty = 1` e `thinkTimeMs = 0` (`holdMs = 0`):
+Na primeira execução, com pool frio e 30 pedidos, medimos **56 ms** no p95 do lock nos médicos e **142 ms** no SSI. Com essa amostra o p95 era o segundo maior tempo. E o relógio já estava correndo enquanto o driver abria as conexões.
 
-| Estratégia | Latência P95 | Por que isso aconteceu |
-| :--- | :---: | :--- |
-| `READ COMMITTED + SELECT ... FOR UPDATE` | **56 ms** | Fila ordenada dentro do PostgreSQL. Cada worker executa **uma única vez**, lê o estado já commitado e libera o lock rapidamente. |
-| `SERIALIZABLE` (SSI + retry `40001`) | **142 ms** (~2,5x maior) | Todos os 30 workers avançam em paralelo, acumulam `SIReadLock`, sofrem aborts `40001` no `COMMIT`, descartam trabalho e dormem no backoff com jitter antes de tentar de novo. |
+Repetimos o teste no PostgreSQL 16.0 local (Docker, ARM64), Node.js 26.8.1, 30 médicos por turno e mínimo de 1. Abrimos as conexões antes de disparar os workers, alternamos a ordem das estratégias e descartamos uma rodada de aquecimento. Desligamos a coleta de locks durante a medição. Cada célula abaixo é o **p95 de 900 pedidos** (30 rodadas × 30 workers), incluindo recusas, falhas, retries e espera. Limite de 10 retries, backoff de 5 até 100 ms com jitter e `lock_timeout` de 3 s.
 
-**Lição prática:** a sensação inicial de que *"SERIALIZABLE é mais rápido"* só vale sob **baixa contenção**, onde quase não há aborts `40001`. Assim que a disputa concentra no mesmo conjunto quente, o custo de retry e backoff domina a cauda (`p95`).
+| Cenário | Lock nos médicos | Lock no turno | SSI + retry |
+| :--- | ---: | ---: | ---: |
+| 1 turno, 0 ms | 18,52 ms | 25,94 ms | 102,95 ms |
+| 1 turno, 5 ms | 208,08 ms | 228,84 ms | 335,32 ms |
+| 3 turnos, 0 ms | 11,49 ms | 13,11 ms | 75,24 ms |
+
+Com 1 turno e 0 ms, cada estratégia confirmou 870 saídas e recusou 30 pela regra. O SSI fez em média 3,13 retries por pedido e sorteou 28,02 ms de backoff por pedido. Essa média não pode ser subtraída do p95 para calcular o tempo de banco.
+
+Com 5 ms de trabalho após a leitura, a fila também ficou cara. No SSI foram 870 saídas, 26 recusas e **4 pedidos que esgotaram os retries**. Nenhum turno ficou vazio. Se olhássemos só a invariante, as quatro falhas passariam despercebidas.
+
+Com 3 turnos distribuímos 10 pedidos por turno. Agora temos 90 médicos e ninguém precisa ter a saída recusada. Mudaram a disputa e o tamanho da escala. Para investigar só o efeito de aumentar os workers, mantenha fixos os médicos e os turnos.
 
 ## Limites e revisão da decisão
 
-- O benchmark de 30 workers rodou com `thinkTimeMs = 0` (lock segurado por microssegundos). Se cada transação executar trabalho demorado ou I/O enquanto segura a linha, a fila do `FOR UPDATE` cresce rapidamente e pode atingir `lock_timeout` (`55P03`).
-- `SELECT ... FOR UPDATE` sobre `professionals WHERE currently_on_duty = true` protege as linhas existentes, mas não impede que uma transação insira uma nova linha que mude o conjunto (*phantom*) se a regra depender de ausência de registros. Nesses casos, usar lock na tabela pai (`shifts`) ou `SERIALIZABLE`.
-- Reavaliar esta decisão se: o `p95`/`p99` ultrapassar o SLA do serviço, a taxa de `40001` em `SERIALIZABLE` passar de ~5–10% das requisições, ou aparecerem deadlocks (`40P01`) e timeouts (`55P03`) frequentes.
+Os tempos valem para essa carga local. O lock no turno exige uma consulta a mais. O lock nos médicos percorre o conjunto ativo. O SSI pode repetir trabalho. Medir de novo quando mudar o tamanho do plantão, a distribuição das requisições ou o tempo dentro da transação. Acompanhar p95/p99, vazão, erros por pedido, `40001` por tentativa, `40P01` e `55P03` junto com o SLA do serviço.
 
 ## Como conferir
 
+Com o PostgreSQL do projeto disponível, execute:
+
 ```bash
 cd 00-concurrency-and-locks/03-isolation-and-write-skew
+npm test
 npm run dev
+npm run benchmark -- 30 30 30 0
+npm run benchmark -- 30 30 30 5
+npm run benchmark -- 30 30 30 0 3
 ```
 
-Ou pelo playground único na raiz do repositório (`npm run playground`), selecionando **`03 · Níveis de Isolamento e Write Skew`** e variando **Workers Simultâneos** (de 2 a 50), **Tempo de processamento simulado (ms)** (`thinkTimeMs`), **Timeout de lock (ms)** (`lockTimeoutMs`) e **Máximo de retries**.
+O benchmark retorna código de saída 1 se houver falha técnica ou violação do mínimo. Confira os [resultados completos](../00-concurrency-and-locks/03-isolation-and-write-skew/docs/benchmark.json) e varie os parâmetros no [laboratório](../00-concurrency-and-locks/03-isolation-and-write-skew/README.pt-BR.md).
+
+Referências do PostgreSQL: [isolamento](https://www.postgresql.org/docs/16/transaction-iso.html), [consistência na aplicação](https://www.postgresql.org/docs/16/applevel-consistency.html) e [tratamento de falhas de serialização](https://www.postgresql.org/docs/16/mvcc-serialization-failure-handling.html).
