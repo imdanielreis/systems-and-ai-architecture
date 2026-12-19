@@ -1,4 +1,5 @@
 import database from "../infra/database-postgres.js";
+import { ISOLATION_LEVELS } from "./isolation-levels.js";
 
 async function initialShift() {
   const conn1 = await database.getNewClient();
@@ -361,12 +362,6 @@ async function pessimisticProfessional() {
     await Promise.allSettled([conn1.end(), conn2.end(), monitor.end()]);
   }
 }
-
-const ISOLATION_LEVELS = {
-  read_committed: "READ COMMITTED",
-  repeatable_read: "REPEATABLE READ",
-  serializable: "SERIALIZABLE",
-};
 
 const postgres_account = {
   ISOLATION_LEVELS,
