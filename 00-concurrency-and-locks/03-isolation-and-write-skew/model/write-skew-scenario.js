@@ -1,5 +1,6 @@
 import database from "../infra/database-postgres.js";
 import { ISOLATION_LEVELS } from "./isolation-levels.js";
+import { runWithRetry } from "./retry-helper.js";
 import {
   countActiveProfessionalOnShift,
   leave,
@@ -9,7 +10,13 @@ import {
 
 export async function runWriteSkewScenario(
   isolationLevel,
-  { shiftId = 1, minOnDuty = 1 } = {},
+  {
+    shiftId = 1,
+    minOnDuty = 1,
+    enableRetry = true,
+    maxRetries = 3,
+    baseDelayMs = 10,
+  } = {},
 ) {
   const sqlLevel = ISOLATION_LEVELS[isolationLevel];
   if (!sqlLevel) {
@@ -29,6 +36,8 @@ export async function runWriteSkewScenario(
   let removedByConn2 = false;
   let updatedConn1 = false;
   let updatedConn2 = false;
+  let retries = 0;
+  let retryOutcome = null;
 
   const log = (message) => {
     logs.push(message);
@@ -147,6 +156,57 @@ export async function runWriteSkewScenario(
           badge: "40001 ROLLBACK",
           detail: error.message,
         });
+
+        if (isolationLevel === "serializable" && enableRetry && doctor2) {
+          const retryStart = elapsed();
+          const retryRun = await runWithRetry(
+            async () => {
+              await conn2.query(`BEGIN ISOLATION LEVEL ${sqlLevel}`);
+              await conn2.query("SET LOCAL lock_timeout = '3000ms'");
+              const freshRows = await selectActiveProfessionalsOnShift(
+                conn2,
+                shiftId,
+              );
+              const stillActive = freshRows.some(
+                (row) => row.id === doctor2.id,
+              );
+              if (freshRows.length <= minOnDuty || !stillActive) {
+                await conn2.query("ROLLBACK");
+                return {
+                  removed: false,
+                  outcome: "refused_after_retry",
+                  seenActive: freshRows.length,
+                };
+              }
+              await leave(conn2, doctor2.id);
+              await conn2.query("COMMIT");
+              return {
+                removed: true,
+                outcome: "committed_after_retry",
+                seenActive: freshRows.length,
+              };
+            },
+            { maxRetries, baseDelayMs },
+          ).catch(async (retryError) => {
+            await conn2.query("ROLLBACK").catch(() => {});
+            throw retryError;
+          });
+
+          retries = retryRun.retries + 1;
+          retryOutcome = retryRun.result.outcome;
+          removedByConn2 = retryRun.result.removed;
+          log(
+            `[RETRY conn2] tentativas=${retries} | desfecho=${retryOutcome} | ativos lidos=${retryRun.result.seenActive}`,
+          );
+          timeline.push({
+            label: `conn2 retry (${pid2})`,
+            startMs: retryStart,
+            endMs: elapsed(),
+            status: "wait",
+            badge: `RETRY (${retries}x)`,
+            detail: `Reavaliou com ${retryRun.result.seenActive} ativo(s): ${retryOutcome}`,
+          });
+        }
       } else {
         throw error;
       }
@@ -181,6 +241,9 @@ export async function runWriteSkewScenario(
       removedByConn1,
       removedByConn2,
       hasSIReadLock,
+      retries,
+      retryOutcome,
+      totalDurationMs: elapsed(),
       serializationError: serializationError
         ? { code: serializationError.code, message: serializationError.message }
         : null,
