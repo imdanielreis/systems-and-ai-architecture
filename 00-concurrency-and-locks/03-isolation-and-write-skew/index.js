@@ -2,14 +2,18 @@ import { pathToFileURL } from "node:url";
 import database from "./infra/database-postgres.js";
 import postgresAccountModel from "./model/postgres-account.js";
 
-export async function resetEnvironment() {
-  await database.dropTable();
-  await database.createTable();
-  await postgresAccountModel.initialShift();
+export function withEnvironment(run) {
+  return database.withLab(async () => {
+    await postgresAccountModel.initialShift();
+    return run();
+  });
 }
 
-export async function runAllScenarios({ workers = 10, maxRetries = 10 } = {}) {
-  await resetEnvironment();
+export function runAllScenarios(options) {
+  return withEnvironment(() => runScenarios(options));
+}
+
+async function runScenarios({ workers = 10, maxRetries = 10 } = {}) {
 
   const classicResults = [
     await postgresAccountModel.runWriteSkewScenario("read_committed"),

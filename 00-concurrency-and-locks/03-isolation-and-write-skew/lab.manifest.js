@@ -1,4 +1,4 @@
-import { resetEnvironment } from "./index.js";
+import { withEnvironment } from "./index.js";
 import postgresAccount from "./model/postgres-account.js";
 
 export default {
@@ -66,7 +66,11 @@ export default {
   ],
 
   async run(params) {
-    await resetEnvironment();
+    return withEnvironment(() => runScenario(params));
+  },
+};
+
+async function runScenario(params) {
 
     const isBenchmark = params.workers > 2;
     const result = isBenchmark
@@ -154,5 +158,4 @@ export default {
       timeline: result.timeline,
       logs: result.logs,
     };
-  },
-};
+}

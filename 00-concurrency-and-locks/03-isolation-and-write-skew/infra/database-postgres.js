@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import { randomUUID } from "node:crypto";
 import { Client, Pool } from "pg";
 
 async function query(queryObject) {
@@ -31,41 +33,40 @@ const dbConfig = {
   ssl: false,
 };
 
+const schemas = new AsyncLocalStorage();
+
+function labConfig() {
+  const schema = schemas.getStore();
+  if (!schema) throw new Error("Execute o cenário dentro de withLab.");
+  return { ...dbConfig, options: `-c search_path=${schema}` };
+}
+
 async function getNewClient() {
-  const client = new Client(dbConfig);
+  const client = new Client(labConfig());
   await client.connect();
   return client;
 }
 
 function getPool(max = 20) {
-  return new Pool({ ...dbConfig, max });
+  return new Pool({ ...labConfig(), max });
 }
 
-async function dropTable() {
-  let client;
-
+async function withLab(run) {
+  const schema = "write_skew_" + randomUUID().replaceAll("-", "");
+  const admin = new Client(dbConfig);
+  await admin.connect();
   try {
-    client = await getNewClient();
-
-    await client.query("BEGIN");
-
-    await client.query("DROP TABLE IF EXISTS professionals;");
-    await client.query("DROP TABLE IF EXISTS shifts;");
-
-    await client.query("COMMIT;");
-  } catch (error) {
-    await client.query("ROLLBACK;");
-
-    const serviceErrorObject = new Error(
-      "Erro na conexão com banco ou na deleção da tabela.",
-      {
-        cause: error,
-      },
-    );
-
-    throw serviceErrorObject;
+    await admin.query(`CREATE SCHEMA ${schema}`);
+    try {
+      return await schemas.run(schema, async () => {
+        await createTable();
+        return run();
+      });
+    } finally {
+      await admin.query(`DROP SCHEMA ${schema} CASCADE`);
+    }
   } finally {
-    await client?.end();
+    await admin.end();
   }
 }
 
@@ -123,7 +124,7 @@ async function createTable() {
 const database = {
   query,
   getPool,
-  dropTable,
+  withLab,
   createTable,
   getNewClient,
 };
