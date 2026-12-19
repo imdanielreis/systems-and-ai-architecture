@@ -2,7 +2,7 @@ import database from "../infra/database-postgres.js";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function sendInitialAccount() {
+async function createInitialAccounts() {
   const conn1 = await database.getNewClient();
 
   try {
@@ -122,7 +122,12 @@ async function runPessimisticDebit(
   } catch (error) {
     await client.query("ROLLBACK");
     if (error.code === "55P03") {
-      return { success: false, retries: 0, timeout: true, reason: "Tempo de espera pelo lock esgotado" };
+      return {
+        success: false,
+        retries: 0,
+        timeout: true,
+        reason: "Tempo de espera pelo lock esgotado",
+      };
     }
     throw error;
   } finally {
@@ -233,7 +238,7 @@ const DEBIT_STRATEGIES = {
 };
 
 const postgresAccount = {
-  sendInitialAccount,
+  createInitialAccounts,
   runNoLockDebit,
   runPessimisticDebit,
   runOptimisticDebit,

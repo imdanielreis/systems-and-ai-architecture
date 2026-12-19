@@ -8,7 +8,7 @@ import { runBenchmarks } from "./benchmarks/debit-benchmark.js";
 export async function resetEnvironment() {
   await database.dropTable();
   await database.createTable();
-  await postgresAccount.sendInitialAccount();
+  await postgresAccount.createInitialAccounts();
 }
 
 function getStrategyFromArgs() {
@@ -81,7 +81,8 @@ async function main() {
 }
 
 const isDirectExecution =
-  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isDirectExecution) {
   main().catch((error) => {
