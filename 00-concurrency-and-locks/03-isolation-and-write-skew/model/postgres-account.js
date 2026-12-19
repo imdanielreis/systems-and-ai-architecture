@@ -38,6 +38,36 @@ async function resetShift(client, shiftId) {
   );
 }
 
+async function countActiveProfessionalOnShift(client, shiftId) {
+  const { rows } = await client.query(
+    "SELECT COUNT(*) AS count FROM professionals WHERE currently_on_duty = $1 AND shift_id = $2",
+    [true, shiftId],
+  );
+
+  return Number(rows[0].count);
+}
+
+async function selectActiveProfessionalOnShift(
+  client,
+  shiftId,
+  { forUpdate = false } = {},
+) {
+  const lockClause = forUpdate ? " FOR UPDATE" : "";
+  const { rows } = await client.query(
+    `SELECT id, name FROM professionals WHERE currently_on_duty = $1 AND shift_id = $2 ORDER BY id${lockClause}`,
+    [true, shiftId],
+  );
+
+  if (!rows.length) return null;
+  const result = {
+    id: rows[0]?.id ?? null,
+    name: rows[0]?.name ?? null,
+    length: rows.length,
+  };
+
+  return result;
+}
+
 async function runWriteSkewScenario(
   isolationLevel,
   { shiftId = 1, minOnDuty = 1 } = {},
@@ -74,45 +104,33 @@ async function runWriteSkewScenario(
       `\n[${sqlLevel}] Cenário: Write Skew (turno ${shiftId}, mínimo exigido: ${minOnDuty})`,
     );
 
-    const { rows: rows1 } = await conn1.query(
-      "SELECT id, name FROM professionals WHERE currently_on_duty = $1 AND shift_id = $2 ORDER BY id",
-      [true, shiftId],
-    );
-
-    const { rows: rows2 } = await conn2.query(
-      "SELECT id, name FROM professionals WHERE currently_on_duty = $1 AND shift_id = $2 ORDER BY id",
-      [true, shiftId],
-    );
-
-    const doctor1Id = rows1[0]?.id;
-    const doctor1Name = rows1[0]?.name;
-    const doctor2Id = rows2[1]?.id;
-    const doctor2Name = rows1[1]?.name;
+    const conn1Result = await selectActiveProfessionalOnShift(conn1, shiftId);
+    const conn2Result = await selectActiveProfessionalOnShift(conn2, shiftId);
 
     console.log(
-      `Ativos vistos por conn1: ${rows1.length} | alvo id: ${doctor1Id} - ${doctor1Name}`,
+      `Ativos vistos por conn1: ${conn1Result.length} | alvo id: ${conn1Result.id} - ${conn1Result.name}`,
     );
     console.log(
-      `Ativos vistos por conn2: ${rows2.length} | alvo id: ${doctor2Id} - ${doctor2Name}`,
+      `Ativos vistos por conn2: ${conn2Result.length} | alvo id: ${conn2Result.id} - ${conn2Result.name}`,
     );
 
-    if (rows1.length > minOnDuty && doctor1Id !== undefined) {
-      const res1 = await leave(conn1, doctor1Id);
+    if (conn1Result.length > minOnDuty && conn1Result.id !== undefined) {
+      const res1 = await leave(conn1, conn1Result.id);
       updatedConn1 = res1.rowCount === 1;
       console.log(
-        `UPDATE pendente (conn1, id ${doctor1Id} - ${doctor1Name}): rowCount=${res1.rowCount} (aguardando COMMIT)`,
+        `UPDATE pendente (conn1, id ${conn1Result.id} - ${conn1Result.name}): rowCount=${res1.rowCount} (aguardando COMMIT)`,
       );
     }
 
     if (
-      rows2.length > minOnDuty &&
-      doctor2Id !== undefined &&
-      doctor2Id !== doctor1Id
+      conn2Result.length > minOnDuty &&
+      conn2Result.id !== undefined &&
+      conn2Result.id !== conn1Result.id
     ) {
-      const res2 = await leave(conn2, doctor2Id);
+      const res2 = await leave(conn2, conn2Result.id);
       updatedConn2 = res2.rowCount === 1;
       console.log(
-        `UPDATE pendente (conn2, id ${doctor2Id} - ${doctor2Name}): rowCount=${res2.rowCount} (aguardando COMMIT)`,
+        `UPDATE pendente (conn2, id ${conn2Result.id} - ${conn2Result.name}): rowCount=${res2.rowCount} (aguardando COMMIT)`,
       );
     }
 
@@ -128,14 +146,14 @@ async function runWriteSkewScenario(
     await conn1.query("COMMIT");
     removedByConn1 = updatedConn1;
     console.log(
-      `COMMIT conn1 | removido do plantão (id ${doctor1Id} - ${doctor1Name}): ${removedByConn1}`,
+      `COMMIT conn1 | removido do plantão (id ${conn1Result.id} - ${conn1Result.name}): ${removedByConn1}`,
     );
 
     try {
       await conn2.query("COMMIT");
       removedByConn2 = updatedConn2;
       console.log(
-        `COMMIT conn2 | removido do plantão (id ${doctor2Id} - ${doctor2Name}): ${removedByConn2}`,
+        `COMMIT conn2 | removido do plantão (id ${conn2Result.id} - ${conn2Result.name}): ${removedByConn2}`,
       );
     } catch (error) {
       if (error.code === "40001") {
@@ -143,18 +161,14 @@ async function runWriteSkewScenario(
         removedByConn2 = false;
         await conn2.query("ROLLBACK").catch(() => {});
         console.log(
-          `[40001] ROLLBACK conn2 | id ${doctor2Id} - ${doctor2Name} não foi removido (permaneceu no plantão): ${error.message}`,
+          `[40001] ROLLBACK conn2 | id ${conn2Result.id} - ${conn2Result.name} não foi removido (permaneceu no plantão): ${error.message}`,
         );
       } else {
         throw error;
       }
     }
 
-    const { rows } = await monitor.query(
-      "SELECT COUNT(*) AS count FROM professionals WHERE currently_on_duty = $1 AND shift_id = $2",
-      [true, shiftId],
-    );
-    const activeCount = Number(rows[0].count);
+    const activeCount = await countActiveProfessionalOnShift(monitor, shiftId);
     const hasAnomaly = activeCount < minOnDuty;
 
     console.log(`Quantidade de médicos de plantão ao final: ${activeCount}`);
@@ -255,10 +269,7 @@ async function pessimisticProfessional() {
         return;
       }
 
-      await client.query(
-        "UPDATE professionals SET currently_on_duty = $1, version = version + 1 WHERE id = $2",
-        [false, doctorId],
-      );
+      await leave(client, doctorId);
 
       await client.query("COMMIT");
       console.log(`[${name}] COMMIT concluído | removido id ${doctorId}`);
@@ -338,11 +349,7 @@ async function pessimisticProfessional() {
 
     await Promise.all([conn1Task, conn2Task, monitorTask]);
 
-    const { rows } = await monitor.query(
-      "SELECT COUNT(*) AS count FROM professionals WHERE currently_on_duty = $1 AND shift_id = $2",
-      [true, shiftId],
-    );
-    const activeCount = Number(rows[0].count);
+    const activeCount = await countActiveProfessionalOnShift(monitor, shiftId);
 
     console.log(`Quantidade de médicos de plantão ao final: ${activeCount}`);
   } finally {
