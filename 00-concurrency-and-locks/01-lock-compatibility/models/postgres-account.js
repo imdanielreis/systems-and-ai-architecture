@@ -2,7 +2,7 @@ import database from "../infra/database-postgres.js";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function sendInitialAccount() {
+async function createInitialAccounts() {
   const conn1 = await database.getNewClient();
 
   try {
@@ -32,7 +32,10 @@ async function proveLockCompatibility({
 } = {}) {
   const conn2TargetId =
     scenario === "insert_different_pk" ? targetAccountId + 1 : targetAccountId;
-  const safeLockTimeoutMs = Math.max(50, Math.trunc(Number(lockTimeoutMs) || 1000));
+  const safeLockTimeoutMs = Math.max(
+    50,
+    Math.trunc(Number(lockTimeoutMs) || 1000),
+  );
   const safeHoldTimeMs = Math.max(0, Math.trunc(Number(holdTimeMs) || 0));
 
   const conn1 = await database.getNewClient();
@@ -45,7 +48,6 @@ async function proveLockCompatibility({
   const nowMs = () => Math.round(performance.now() - t0);
 
   try {
-    
     if (scenario === "update_same_row") {
       await monitor.query(
         "INSERT INTO accounts (id, balance) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING",
@@ -119,7 +121,9 @@ async function proveLockCompatibility({
         return { outcome: "COMMIT", reason: "COMMIT concluído" };
       } catch (error) {
         await conn2.query("ROLLBACK");
-        const outcome = { "55P03": "LOCK TIMEOUT", "23505": "CHAVE DUPLICADA" }[error.code];
+        const outcome = { "55P03": "LOCK TIMEOUT", 23505: "CHAVE DUPLICADA" }[
+          error.code
+        ];
         if (!outcome) return { error };
         const c2End = nowMs();
         logs.push(`[${c2End}ms] conn2 abortada: ${error.message}`);
@@ -137,7 +141,10 @@ async function proveLockCompatibility({
 
     const snapDelay =
       safeHoldTimeMs > 0
-        ? Math.min(220, Math.floor(Math.min(safeHoldTimeMs, safeLockTimeoutMs) * 0.5))
+        ? Math.min(
+            220,
+            Math.floor(Math.min(safeHoldTimeMs, safeLockTimeoutMs) * 0.5),
+          )
         : Math.min(150, Math.floor(safeLockTimeoutMs * 0.5));
     await sleep(snapDelay);
 
@@ -229,7 +236,7 @@ async function proveConcurrentInsertLockConflict(options = {}) {
 }
 
 const postgres_account = {
-  sendInitialAccount,
+  createInitialAccounts,
   proveLockCompatibility,
   proveConcurrentInsertLockConflict,
 };

@@ -6,7 +6,7 @@ import postgresAccount from "./models/postgres-account.js";
 export async function resetEnvironment() {
   await database.dropTable();
   await database.createTable();
-  await postgresAccount.sendInitialAccount();
+  await postgresAccount.createInitialAccounts();
 }
 
 async function main() {
@@ -19,7 +19,8 @@ async function main() {
 }
 
 const isDirectExecution =
-  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 
 if (isDirectExecution) {
   main().catch((error) => {
