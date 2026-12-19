@@ -33,6 +33,14 @@ export default {
       max: 50,
     },
     {
+      name: "professionalsPerShift",
+      label: "Médicos no benchmark (0 = um por worker)",
+      type: "number",
+      default: 0,
+      min: 0,
+      max: 500,
+    },
+    {
       name: "thinkTimeMs",
       label: "Tempo de processamento simulado (ms)",
       type: "number",
@@ -67,7 +75,7 @@ export default {
   ],
 
   async run(params) {
-    if (!Number.isInteger(params.minOnDuty) || params.minOnDuty < 1 || params.minOnDuty > params.workers) {
+    if (!Number.isInteger(params.minOnDuty) || params.minOnDuty < 1 || params.minOnDuty > (params.workers > 2 ? params.professionalsPerShift || params.workers : 2)) {
       throw new RangeError("O mínimo precisa ficar entre 1 e o número de médicos do turno.");
     }
     return withEnvironment(() => runScenario(params));
@@ -81,6 +89,7 @@ async function runScenario(params) {
     ? await postgresAccount.runContentionBenchmark({
         strategy: params.strategy,
         workers: params.workers,
+        professionalsPerShift: params.professionalsPerShift || params.workers,
         minOnDuty: params.minOnDuty,
         maxRetries: params.maxRetries,
         thinkTimeMs: params.thinkTimeMs,
@@ -123,6 +132,10 @@ async function runScenario(params) {
           label: "Latência P50 / P95",
           value: `${result.latencyP50Ms} ms / ${result.latencyP95Ms} ms`,
         },
+        { label: "P99", value: `${result.latencyP99Ms} ms` },
+        { label: "Operações/s", value: result.throughput.toFixed(1) },
+        { label: "Saídas / Recusas", value: `${result.removedCount} / ${result.refusedCount}` },
+        { label: "Backoff sorteado (soma)", value: `${result.totalDelayMs} ms` },
         { label: "Total Retries (40001)", value: String(result.totalRetries) },
         {
           label: "Ativos ao Final",
@@ -160,7 +173,7 @@ async function runScenario(params) {
     },
     metrics: [
       ...metrics,
-      { label: "Ativos no início", value: String(params.workers) },
+      { label: "Ativos no início", value: String(result.initialCount ?? 2) },
       { label: "Falhas técnicas", value: String(result.failedCount) },
       { label: "Timeouts", value: String(result.timeoutCount ?? 0) },
     ],

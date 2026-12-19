@@ -3,12 +3,11 @@ import { sleep } from "./async-helpers.js";
 import { ISOLATION_LEVELS } from "./isolation-levels.js";
 import { runWithRetry } from "./retry-helper.js";
 import {
-  countActiveProfessionalOnShift,
   leave,
   selectActiveProfessionalsOnShift,
 } from "./shift-repository.js";
 
-function percentile(sortedValues, p) {
+export function percentile(sortedValues, p) {
   if (sortedValues.length === 0) return 0;
   const idx = Math.min(
     sortedValues.length - 1,
@@ -17,42 +16,54 @@ function percentile(sortedValues, p) {
   return sortedValues[idx];
 }
 
-async function seedShiftForWorkers(client, shiftId, workers) {
-  await client.query("BEGIN");
-  try {
-    await client.query("DELETE FROM professionals WHERE shift_id = $1", [
-      shiftId,
-    ]);
-    const values = [];
-    const params = [];
-    for (let i = 1; i <= workers; i += 1) {
-      const base = (i - 1) * 5;
-      values.push(
-        `($${base + 1}, $${base + 2}, $${base + 3}, $${base + 4}, $${base + 5})`,
-      );
-      params.push(i, shiftId, `Dr-${String(i).padStart(2, "0")}`, true, 1);
-    }
-    await client.query(
-      `INSERT INTO professionals (id, shift_id, name, currently_on_duty, version) VALUES ${values.join(", ")}`,
-      params,
-    );
-    await client.query("COMMIT");
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
+async function seedShifts(client, first, shifts, size) {
+  await client.query("DELETE FROM professionals");
+  await client.query(
+    `INSERT INTO shifts (id, shift_name)
+     SELECT id, 'Turno ' || id FROM generate_series($1::int, $2::int) id
+     ON CONFLICT (id) DO NOTHING`,
+    [first, first + shifts - 1],
+  );
+  await client.query(
+    `INSERT INTO professionals (id, shift_id, name, currently_on_duty)
+     SELECT id, $1::int + (id - 1) % $2::int, 'Dr-' || id, true
+     FROM generate_series(1, $3::int) id`,
+    [first, shifts, shifts * size],
+  );
+}
+
+async function warmPool(pool, workers) {
+  const connections = await Promise.allSettled(
+    Array.from({ length: workers }, () => pool.connect()),
+  );
+  for (const connection of connections) {
+    if (connection.status === "fulfilled") connection.value.release();
   }
+  const failure = connections.find((c) => c.status === "rejected");
+  if (failure) throw failure.reason;
 }
 
 export async function runContentionBenchmark({
   strategy = "serializable",
   workers = 10,
   shiftId = 1,
+  shifts = 1,
+  professionalsPerShift = Math.ceil(workers / shifts),
+  warm = true,
+  observe = true,
+  quiet = false,
   minOnDuty = 1,
   maxRetries = 10,
   baseDelayMs = 5,
   thinkTimeMs = 0,
   lockTimeoutMs = 3000,
 } = {}) {
+  if (![workers, shifts, professionalsPerShift, minOnDuty].every(
+    (n) => Number.isInteger(n) && n > 0,
+  ) || workers > 50 || shifts > workers || minOnDuty > professionalsPerShift ||
+      workers > shifts * professionalsPerShift) {
+    throw new RangeError("Confira workers (1–50), turnos, médicos por turno e mínimo.");
+  }
   const lockShift = strategy === "lock_shift";
   const isPessimistic = lockShift || strategy === "pessimistic_for_update";
   const sqlLevel = isPessimistic
@@ -68,29 +79,33 @@ export async function runContentionBenchmark({
   const logs = [];
   const log = (message) => {
     logs.push(message);
-    console.log(message);
+    if (!quiet) console.log(message);
   };
 
   let locks = [];
   let hasSIReadLock = false;
 
   try {
-    await seedShiftForWorkers(monitor, shiftId, workers);
+    await seedShifts(monitor, shiftId, shifts, professionalsPerShift);
+    if (warm) await warmPool(pool, workers);
+    const pids = new Set();
 
-    const startedAt = Date.now();
-    const elapsed = () => Date.now() - startedAt;
+    const startedAt = performance.now();
+    const elapsed = () => Math.round((performance.now() - startedAt) * 100) / 100;
 
     log(
       `\n[BENCHMARK · ${sqlLevel}] workers=${workers} | minOnDuty=${minOnDuty} | thinkTimeMs=${thinkTimeMs} | lockTimeoutMs=${lockTimeoutMs} | maxRetries=${isPessimistic ? 0 : maxRetries}`,
     );
 
     const workerPromises = Array.from({ length: workers }, async (_, index) => {
+      const targetShift = shiftId + (index % shifts);
       const doctorId = index + 1;
       const workerName = `Dr-${String(doctorId).padStart(2, "0")}`;
       const startMs = elapsed();
 
       const executeAttempt = async () => {
         const client = await pool.connect();
+        pids.add(client.processID);
         try {
           const beginSql = isPessimistic
             ? "BEGIN ISOLATION LEVEL READ COMMITTED"
@@ -103,7 +118,7 @@ export async function runContentionBenchmark({
 
           const activeRows = await selectActiveProfessionalsOnShift(
             client,
-            shiftId,
+            targetShift,
             { forUpdate: isPessimistic && !lockShift, lockShift },
           );
 
@@ -140,7 +155,7 @@ export async function runContentionBenchmark({
             workerName,
             startMs,
             endMs,
-            durationMs: endMs - startMs,
+            durationMs: Number((endMs - startMs).toFixed(2)),
             removed: result.removed,
             reason: result.reason,
             retries,
@@ -158,7 +173,7 @@ export async function runContentionBenchmark({
           workerName,
           startMs,
           endMs,
-          durationMs: endMs - startMs,
+          durationMs: Number((endMs - startMs).toFixed(2)),
           removed: result.removed,
           reason: result.reason,
           retries: 0,
@@ -174,38 +189,53 @@ export async function runContentionBenchmark({
           workerName,
           startMs,
           endMs,
-          durationMs: endMs - startMs,
+          durationMs: Number((endMs - startMs).toFixed(2)),
           removed: false,
           reason: error.message,
           retries: error.retries ?? 0,
           retryDelayMs: error.totalDelayMs ?? 0,
-          exceededRetries: error.code === "40001",
+          exceededRetries: strategy === "serializable" && error.code === "40001",
           timeout: error.code === "55P03",
           errorCode: error.code ?? "ERROR",
         };
       }
     });
 
-    const monitorPromise = (async () => {
-      await sleep(Math.min(50, Math.max(10, thinkTimeMs || 20)));
-      const result = await monitor.query(
-        `SELECT pid, locktype, relation::regclass::text AS table_name, mode, granted, pg_blocking_pids(pid) AS blocked_by
-         FROM pg_locks
-         WHERE relation::regclass::text IN ('professionals', 'shifts')
-           AND locktype IN ('relation', 'transactionid', 'tuple', 'page')
-         ORDER BY granted, pid, locktype, mode
-         LIMIT 50`,
-      );
-      locks = result.rows;
-      hasSIReadLock = locks.some((lock) => lock.mode === "SIReadLock");
-    })();
+    let done = false;
+    async function sampleLocks() {
+      while (observe && !done) {
+        await sleep(5);
+        if (done || !pids.size) continue;
+        const { rows } = await monitor.query(
+          `SELECT pid, locktype, relation::regclass::text AS table_name,
+                  mode, granted, pg_blocking_pids(pid) AS blocked_by
+           FROM pg_locks
+           WHERE pid = ANY($1::int[])
+             AND locktype IN ('relation', 'transactionid', 'tuple', 'page')
+           ORDER BY granted, pid, locktype, mode`,
+          [[...pids]],
+        );
+        const observed = rows.some((lock) => lock.mode === "SIReadLock");
+        if ((observed && !hasSIReadLock) ||
+            (observed === hasSIReadLock && rows.length > locks.length)) {
+          locks = rows;
+        }
+        hasSIReadLock ||= observed;
+      }
+    }
 
-    const workerResults = await Promise.all(workerPromises);
-    await monitorPromise;
-    const totalDurationMs = elapsed();
-
-    const activeCount = await countActiveProfessionalOnShift(monitor, shiftId);
-    const hasAnomaly = activeCount < minOnDuty;
+    let totalDurationMs;
+    const results = Promise.all(workerPromises).finally(() => {
+      totalDurationMs = elapsed();
+      done = true;
+    });
+    const [workerResults] = await Promise.all([results, sampleLocks()]);
+    const { rows: coverage } = await monitor.query(
+      `SELECT shift_id, (COUNT(*) FILTER (WHERE currently_on_duty))::int AS active
+       FROM professionals GROUP BY shift_id ORDER BY shift_id`,
+    );
+    const activeCount = coverage.reduce((sum, row) => sum + row.active, 0);
+    const hasAnomaly = coverage.length !== shifts || coverage.some((row) => row.active < minOnDuty);
 
     const durations = workerResults.map((w) => w.durationMs).sort((a, b) => a - b);
     const latencyP50Ms = percentile(durations, 50);
@@ -279,6 +309,12 @@ export async function runContentionBenchmark({
       totalDurationMs,
       latencyP50Ms,
       latencyP95Ms,
+      latencyP99Ms: percentile(durations, 99),
+      initialCount: shifts * professionalsPerShift,
+      coverage,
+      throughput: workers * 1000 / totalDurationMs,
+      totalDelayMs: workerResults.reduce((sum, w) => sum + w.retryDelayMs, 0),
+      serializationFailures: totalRetries + workerResults.filter((w) => w.errorCode === "40001").length,
       hasSIReadLock,
       serializationError:
         totalRetries > 0 || exceededRetriesCount > 0
