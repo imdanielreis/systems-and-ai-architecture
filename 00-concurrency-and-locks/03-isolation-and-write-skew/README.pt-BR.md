@@ -51,6 +51,13 @@ Use um banco de laboratório. A execução recria as tabelas `shifts` e `profess
    npm run dev
    ```
 
+## Resultado Medido sob Contenção (30 Workers Simultâneos)
+
+No benchmark do Lab 03 (`workers = 30`, `minOnDuty = 1`, `holdMs = 0`):
+
+- **`READ COMMITTED + SELECT ... FOR UPDATE`:** `p95 = 56 ms` (fila ordenada dentro do PostgreSQL; cada worker executa uma única vez, sem trabalho descartado).
+- **`SERIALIZABLE` (SSI + retry `40001`):** `p95 = 142 ms` (~2,5x maior na cauda por conta dos aborts `40001`, trabalho descartado e backoff com jitter).
+
 ## Diagrama e Decisão Arquitetural
 
 - **Diagrama de linhas do tempo:** [`docs/write-skew-timeline.drawio`](./docs/write-skew-timeline.drawio)

@@ -42,6 +42,13 @@ Use a lab database. Running the experiment recreates the `shifts` and `professio
    npm run dev
    ```
 
+## Measured Contention Result (30 Concurrent Workers)
+
+In the Lab 03 contention benchmark (`workers = 30`, `minOnDuty = 1`, `holdMs = 0`):
+
+- **`READ COMMITTED + SELECT ... FOR UPDATE`:** `p95 = 56 ms` (ordered queue inside PostgreSQL; each worker runs once with no discarded work).
+- **`SERIALIZABLE` (SSI + `40001` retry):** `p95 = 142 ms` (~2.5x higher tail latency due to `40001` aborts, discarded work, and jittered backoff).
+
 ## Architecture & Documentation
 
 - **Timeline Diagram:** [`docs/write-skew-timeline.drawio`](./docs/write-skew-timeline.drawio)

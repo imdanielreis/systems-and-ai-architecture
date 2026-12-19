@@ -23,6 +23,15 @@ No laboratório `03-isolation-and-write-skew`, duas transações concorrentes (`
 | `READ COMMITTED + SELECT ... FOR UPDATE` | **Sim** (para linhas existentes) | `55P03` (`lock_timeout`) em espera excessiva | Bloqueio explícito no conjunto selecionado | Contenção moderada sobre linhas já existentes; evita lógica de retry de `40001` |
 | Lock na entidade pai (`SELECT ... FROM shifts WHERE id = $1 FOR UPDATE`) | **Sim** (inclui inserções novas / phantoms) | `55P03` (`lock_timeout`) | Serializa todo o turno | Melhor equilíbrio quando existe uma linha pai natural (turno, agenda, conta) e alta contenção |
 
+## Evidência Empírica (30 Workers Simultâneos)
+
+No benchmark de contenção do Lab 03 (`runContentionBenchmark` com `workers = 30`, `minOnDuty = 1` e `holdMs = 0`):
+
+| Estratégia | Latência P95 | Comportamento sob Alta Contenção |
+| :--- | :---: | :--- |
+| `READ COMMITTED + SELECT ... FOR UPDATE` | **56 ms** | Fila ordenada no banco; cada worker executa uma única vez e reavalia o estado atualizado sem descartar trabalho |
+| `SERIALIZABLE` (SSI + retry `40001`) | **142 ms** (~2,5x maior) | Concorrência otimista seguida de aborts `40001`, trabalho descartado e backoff com jitter |
+
 ## Decisão
 
 1. **Nunca confiar em `REPEATABLE READ` para evitar Write Skew** no PostgreSQL: Snapshot Isolation protege contra *non-repeatable read* e *lost update*, mas não contra atualizações disjuntas guiadas por uma leitura compartilhada.
