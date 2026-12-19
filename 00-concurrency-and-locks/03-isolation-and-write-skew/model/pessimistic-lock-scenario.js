@@ -7,25 +7,40 @@ import {
   selectActiveProfessionalsOnShift,
 } from "./shift-repository.js";
 
-export async function pessimisticProfessional() {
+export async function pessimisticProfessional({
+  shiftId = 1,
+  minOnDuty = 1,
+  holdMs = 300,
+} = {}) {
   const conn1 = await database.getNewClient();
   const conn2 = await database.getNewClient();
   const monitor = await database.getNewClient();
-  const shiftId = 1;
-  const minOnDuty = 1;
-  const holdMs = 300;
+  const logs = [];
+  const timeline = [];
+  const startedAt = Date.now();
+  const elapsed = () => Date.now() - startedAt;
 
   const conn1Locked = createSignal();
   const conn2AboutToLock = createSignal();
   const snapshotTaken = createSignal();
   let conn1Failed = false;
+  let removedByConn1 = false;
+  let removedByConn2 = false;
+  let locks = [];
+
+  const log = (message) => {
+    logs.push(message);
+    console.log(message);
+  };
 
   async function runWorker(
     client,
     name,
+    pid,
     doctorId,
     { beforeLockAttempt, onLockAcquired, waitBeforeCommit } = {},
   ) {
+    const tStart = elapsed();
     try {
       await client.query("BEGIN ISOLATION LEVEL READ COMMITTED");
       await client.query("SET LOCAL lock_timeout = '2000ms'");
@@ -38,7 +53,7 @@ export async function pessimisticProfessional() {
         { forUpdate: true },
       );
 
-      console.log(`[${name}] lock adquirido:`, activeRows);
+      log(`[${name}] lock adquirido: ${JSON.stringify(activeRows)}`);
       onLockAcquired?.();
 
       if (waitBeforeCommit) {
@@ -48,19 +63,42 @@ export async function pessimisticProfessional() {
       const stillActive = activeRows.some((row) => row.id === doctorId);
       if (activeRows.length <= minOnDuty || !stillActive) {
         await client.query("ROLLBACK");
-        console.log(
-          `[${name}] saída recusada pela regra (mínimo: ${minOnDuty})`,
-        );
-        return;
+        log(`[${name}] saída recusada pela regra (mínimo: ${minOnDuty})`);
+        timeline.push({
+          label: `${name} (${pid})`,
+          startMs: tStart,
+          endMs: elapsed(),
+          status: "wait",
+          badge: "RECUSADO",
+          detail: `Reavaliou após lock: ${activeRows.length} ativo(s)`,
+        });
+        return false;
       }
 
       await leave(client, doctorId);
 
       await client.query("COMMIT");
-      console.log(`[${name}] COMMIT concluído | removido id ${doctorId}`);
+      log(`[${name}] COMMIT concluído | removido id ${doctorId}`);
+      timeline.push({
+        label: `${name} (${pid})`,
+        startMs: tStart,
+        endMs: elapsed(),
+        status: "ok",
+        badge: "COMMIT",
+        detail: `FOR UPDATE adquiriu ${activeRows.length} linha(s), removeu id ${doctorId}`,
+      });
+      return true;
     } catch (error) {
       await client.query("ROLLBACK").catch(() => {});
-      console.log(`[${name}] Erro:`, error.code, error.message);
+      log(`[${name}] Erro: ${error.code} ${error.message}`);
+      timeline.push({
+        label: `${name} (${pid})`,
+        startMs: tStart,
+        endMs: elapsed(),
+        status: "error",
+        badge: error.code || "ERRO",
+        detail: error.message,
+      });
       throw error;
     }
   }
@@ -75,13 +113,16 @@ export async function pessimisticProfessional() {
     const pid1 = pid1Rows[0].pid;
     const pid2 = pid2Rows[0].pid;
 
-    console.log(`PIDs | conn1: ${pid1} | conn2: ${pid2}`);
+    log(`PIDs | conn1: ${pid1} | conn2: ${pid2}`);
 
-    const conn1Task = runWorker(conn1, "conn1", 1, {
+    const conn1Task = runWorker(conn1, "conn1", pid1, 1, {
       onLockAcquired: () => conn1Locked.resolve(),
       waitBeforeCommit: () =>
         Promise.all([snapshotTaken.promise, sleep(holdMs)]),
     })
+      .then((removed) => {
+        removedByConn1 = removed;
+      })
       .catch(() => {
         conn1Failed = true;
       })
@@ -94,9 +135,9 @@ export async function pessimisticProfessional() {
         await conn1Locked.promise;
         if (conn1Failed) return;
 
-        await runWorker(conn2, "conn2", 2, {
+        removedByConn2 = await runWorker(conn2, "conn2", pid2, 2, {
           beforeLockAttempt: () => conn2AboutToLock.resolve(),
-        }).catch(() => {});
+        }).catch(() => false);
       } finally {
         conn2AboutToLock.resolve();
       }
@@ -109,7 +150,7 @@ export async function pessimisticProfessional() {
 
         await sleep(100);
 
-        const { rows: locks } = await monitor.query(
+        const result = await monitor.query(
           `SELECT
              pid,
              locktype,
@@ -124,8 +165,9 @@ export async function pessimisticProfessional() {
            ORDER BY granted, pid, locktype, mode`,
           [[pid1, pid2]],
         );
+        locks = result.rows;
 
-        console.log("\nSnapshot pg_locks durante a espera:");
+        log("\nSnapshot pg_locks durante a espera:");
         console.table(locks);
       } finally {
         snapshotTaken.resolve();
@@ -135,8 +177,26 @@ export async function pessimisticProfessional() {
     await Promise.all([conn1Task, conn2Task, monitorTask]);
 
     const activeCount = await countActiveProfessionalOnShift(monitor, shiftId);
+    const hasAnomaly = activeCount < minOnDuty;
 
-    console.log(`Quantidade de médicos de plantão ao final: ${activeCount}`);
+    log(`Quantidade de médicos de plantão ao final: ${activeCount}`);
+
+    return {
+      scenario: "pessimistic_for_update",
+      isolationLevel: "pessimistic_for_update",
+      sqlLevel: "READ COMMITTED + FOR UPDATE",
+      activeCount,
+      minOnDuty,
+      hasAnomaly,
+      removedByConn1,
+      removedByConn2,
+      hasSIReadLock: false,
+      serializationError: null,
+      locks,
+      pgLocksSnapshot: locks,
+      timeline,
+      logs,
+    };
   } finally {
     await Promise.allSettled([conn1.end(), conn2.end(), monitor.end()]);
   }
