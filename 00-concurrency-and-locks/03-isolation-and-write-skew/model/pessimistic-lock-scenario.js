@@ -9,6 +9,7 @@ import {
 
 export async function pessimisticProfessional({
   shiftId = 1,
+  lockShift = false,
   minOnDuty = 1,
   thinkTimeMs = 300,
   lockTimeoutMs = 3000,
@@ -54,7 +55,7 @@ export async function pessimisticProfessional({
       const activeRows = await selectActiveProfessionalsOnShift(
         client,
         shiftId,
-        { forUpdate: true },
+        { forUpdate: !lockShift, lockShift },
       );
 
       log(`[${name}] lock adquirido: ${JSON.stringify(activeRows)}`);
@@ -89,7 +90,7 @@ export async function pessimisticProfessional({
         endMs: elapsed(),
         status: "ok",
         badge: "COMMIT",
-        detail: `FOR UPDATE adquiriu ${activeRows.length} linha(s), removeu id ${doctorId}`,
+        detail: `Leu ${activeRows.length} ativo(s), removeu id ${doctorId}`,
       });
       return true;
     } catch (error) {
@@ -187,9 +188,9 @@ export async function pessimisticProfessional({
     log(`Quantidade de médicos de plantão ao final: ${activeCount}`);
 
     return {
-      scenario: "pessimistic_for_update",
-      isolationLevel: "pessimistic_for_update",
-      sqlLevel: "READ COMMITTED + FOR UPDATE",
+      scenario: lockShift ? "lock_shift" : "pessimistic_for_update",
+      isolationLevel: "read_committed",
+      sqlLevel: lockShift ? "READ COMMITTED + FOR UPDATE (shifts)" : "READ COMMITTED + FOR UPDATE",
       activeCount,
       minOnDuty,
       hasAnomaly,

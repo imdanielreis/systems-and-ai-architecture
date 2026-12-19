@@ -53,9 +53,10 @@ export async function runContentionBenchmark({
   thinkTimeMs = 0,
   lockTimeoutMs = 3000,
 } = {}) {
-  const isPessimistic = strategy === "pessimistic_for_update";
+  const lockShift = strategy === "lock_shift";
+  const isPessimistic = lockShift || strategy === "pessimistic_for_update";
   const sqlLevel = isPessimistic
-    ? "READ COMMITTED + FOR UPDATE"
+    ? `READ COMMITTED + FOR UPDATE (${lockShift ? "shifts" : "professionals"})`
     : ISOLATION_LEVELS[strategy];
 
   if (!sqlLevel) {
@@ -103,7 +104,7 @@ export async function runContentionBenchmark({
           const activeRows = await selectActiveProfessionalsOnShift(
             client,
             shiftId,
-            { forUpdate: isPessimistic },
+            { forUpdate: isPessimistic && !lockShift, lockShift },
           );
 
           if (thinkTimeMs > 0) {

@@ -16,6 +16,7 @@ export default {
       options: [
         { value: "read_committed", label: "READ COMMITTED (Expõe Write Skew)" },
         { value: "repeatable_read", label: "REPEATABLE READ (Expõe Write Skew)" },
+        { value: "lock_shift", label: "READ COMMITTED + FOR UPDATE (Turno)" },
         { value: "serializable", label: "SERIALIZABLE (SSI + Retry 40001)" },
         {
           value: "pessimistic_for_update",
@@ -85,8 +86,9 @@ async function runScenario(params) {
         thinkTimeMs: params.thinkTimeMs,
         lockTimeoutMs: params.lockTimeoutMs,
       })
-    : params.strategy === "pessimistic_for_update"
+    : ["pessimistic_for_update", "lock_shift"].includes(params.strategy)
       ? await postgresAccount.pessimisticProfessional({
+          lockShift: params.strategy === "lock_shift",
           minOnDuty: params.minOnDuty,
           thinkTimeMs: params.thinkTimeMs ?? 300,
           lockTimeoutMs: params.lockTimeoutMs,

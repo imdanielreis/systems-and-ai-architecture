@@ -20,6 +20,7 @@ async function runScenarios({ workers = 10, maxRetries = 10 } = {}) {
     await postgresAccountModel.runWriteSkewScenario("repeatable_read"),
     await postgresAccountModel.runWriteSkewScenario("serializable"),
     await postgresAccountModel.pessimisticProfessional(),
+    await postgresAccountModel.pessimisticProfessional({ lockShift: true }),
   ];
 
   console.log("\nResumo comparativo (cenário clássico 2 conexões):");
@@ -42,6 +43,10 @@ async function runScenarios({ workers = 10, maxRetries = 10 } = {}) {
       strategy: "serializable",
       workers,
       maxRetries,
+    }),
+    await postgresAccountModel.runContentionBenchmark({
+      strategy: "lock_shift",
+      workers,
     }),
     await postgresAccountModel.runContentionBenchmark({
       strategy: "pessimistic_for_update",

@@ -56,8 +56,15 @@ export async function countActiveProfessionalOnShift(client, shiftId) {
 export async function selectActiveProfessionalsOnShift(
   client,
   shiftId,
-  { forUpdate = false } = {},
+  { forUpdate = false, lockShift = false } = {},
 ) {
+  if (lockShift) {
+    const shift = await client.query(
+      "SELECT id FROM shifts WHERE id = $1 FOR UPDATE",
+      [shiftId],
+    );
+    if (!shift.rowCount) throw new Error("Turno não encontrado.");
+  }
   const lockClause = forUpdate ? " FOR UPDATE" : "";
   const { rows } = await client.query(
     `SELECT id, name FROM professionals WHERE currently_on_duty = $1 AND shift_id = $2 ORDER BY id${lockClause}`,
