@@ -126,7 +126,7 @@ Vamos rever a escolha se o p99 ultrapassar o prazo do serviço, se aumentarem os
 
 ## Como conferir
 
-Use um banco exclusivo para o laboratório. A CLI recria a tabela `accounts`. Com o ambiente do [README](../00-concurrency-and-locks/02-pessimistic-vs-optimistic/README.pt-BR.md) pronto, rode a partir da raiz:
+Use um banco de testes com permissão para criar schemas. A cada execução, o laboratório cria a tabela `accounts` num schema próprio e remove o schema no final. Com o ambiente do [README](../00-concurrency-and-locks/02-pessimistic-vs-optimistic/README.pt-BR.md) pronto, rode a partir da raiz:
 
 ```bash
 cd 00-concurrency-and-locks/02-pessimistic-vs-optimistic

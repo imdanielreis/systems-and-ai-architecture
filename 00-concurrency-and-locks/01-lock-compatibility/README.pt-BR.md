@@ -6,7 +6,7 @@ Laboratório prático em Node.js puro (`pg`) para validar a matriz de compatibil
 
 A matriz é uma analogia. No PostgreSQL, o nome do modo de tabela é `RowExclusiveLock`. No playground, escolha dois INSERTs na mesma chave e `lock_timeout` de 1.000 ms. Com 300 ms de espera, o COMMIT de conn1 provoca chave duplicada e o ROLLBACK deixa conn2 inserir. Com 1.500 ms, conn2 atinge o timeout. Compare o XID nas duas linhas e procure o PID de conn1 em `blocked_by`.
 
-Use um banco de laboratório. A simulação recria `accounts`. Os testes (`npm test`) criam e removem um esquema próprio.
+Use um banco de laboratório com permissão para criar schemas. Cada execução cria a tabela `accounts` no próprio schema e remove o schema ao terminar. Os testes (`npm test`) também rodam em schemas isolados.
 
 ## Por onde começar no código
 
@@ -16,7 +16,7 @@ Abra [insert-keys.js](./models/insert-keys.js) e acompanhe as duas conexões. O 
 
 A seta azul contínua vai de T2 (Maria) pra T1 (João). Os PIDs nas caixas permitem conferir a mesma espera na tabela.
 
-Escolha a mesma chave e deixe João segurar a caixa por 1.500 ms. Se aparecer `T2 → T1`, a Maria está esperando o João. Procure o PID da Maria na tabela de locks e confira o `blocked_by` na linha com `granted = false`. Agora troque a chave. A seta continua lá? Uma espera curta pode acabar antes da captura.
+Escolha a mesma chave e deixe João segurar a caixa por 1.500 ms. Se aparecer `T2 → T1`, a Maria está esperando o João. Procure o PID da Maria na tabela de locks e confira o `blocked_by` na linha com `granted = false`. Agora troque a chave. A seta continua lá? Uma espera curta pode acabar antes da captura. Com `thinkTimeMs` em zero, João segue direto pro `COMMIT` ou `ROLLBACK` e o laboratório pula a captura.
 
 ## Modelo Conceitual
 
@@ -69,7 +69,7 @@ Rode `npm run dev` para ver João e Maria disputando a caixa 3. No playground, m
    npm run playground
    ```
 
-2. Acesse [http://localhost:3000](http://localhost:3000) e selecione **`01 · Fila de Espera e Compatibilidade de Locks`** (`01-lock-compatibility`). É possível alternar entre `insert_same_pk`, `update_same_row` e `insert_different_pk`, além de ajustar `holdTimeMs` e `lockTimeoutMs`.
+2. Acesse [http://localhost:3000](http://localhost:3000) e selecione **`01 · Fila de Espera e Compatibilidade de Locks`** (`01-lock-compatibility`). É possível alternar entre `insert_same_pk`, `update_same_row` e `insert_different_pk`, além de ajustar `thinkTimeMs` e `lockTimeoutMs`.
 
 ### Opção 2: CLI
 

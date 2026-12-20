@@ -9,7 +9,7 @@ Escolha uma pergunta e abra o código. Depois, rode o cenário pelo README do la
 | [03](./03-isolation-and-write-skew/README.pt-BR.md)  | Se cada médico atualizou a própria linha, como o plantão ficou vazio? | [leave-by-isolation](./03-isolation-and-write-skew/model/leave-by-isolation.js), [lock-professionals](./03-isolation-and-write-skew/model/lock-professionals.js), [lock-shift](./03-isolation-and-write-skew/model/lock-shift.js)                              |
 | [04](./04-deadlock/README.pt-BR.md)                  | Se os dois Pix têm saldo, por que um deles aborta?                    | [basic](./04-deadlock/models/basic.js), [conditional](./04-deadlock/models/conditional.js), [separate](./04-deadlock/models/separate.js), [single](./04-deadlock/models/single.js)                                                                             |
 
-A [classe Database](./infra/database.js) abre conexões e cria pools. Cada laboratório prepara as próprias tabelas. Use um banco de laboratório. Os labs 01 e 02 recriam `accounts`, então rode um de cada vez. Os labs 03 e 04 criam um schema por execução.
+A [classe Database](./infra/database.js) abre conexões e cria pools. Use um banco de laboratório com permissão para criar schemas. Cada execução cria e remove o próprio schema. Dá pra rodar os labs 01 e 02 ao mesmo tempo. Mesmo com o nome `accounts` nos dois, cada um trabalha com a sua tabela. Veja como funciona na [classe AccountsDatabase](./infra/accounts-database.js).
 
 ## Como conferir os artigos
 

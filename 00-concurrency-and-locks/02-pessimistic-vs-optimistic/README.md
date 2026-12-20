@@ -10,7 +10,7 @@ Run `npm run dev -- --article` here to try all four strategies with a starting b
 
 With enough money for 20 withdrawals, check both approvals and the remaining balance. With no technical failures, each protected model should yield 20 approvals, 30 refusals, a zero balance and version 21. For [unprotected withdrawals](./models/no-lock.js), did the balance fall by 50 for every approval?
 
-Use a dedicated lab database. The simulation recreates `accounts`. Integration tests (`npm test`) create and remove their own schema.
+Use a lab database with permission to create schemas. Each run creates `accounts` in its own schema and drops the schema when it finishes. Integration tests (`npm test`) also use isolated schemas.
 
 ## Where to start in the code
 
@@ -21,6 +21,8 @@ Start with [no lock](./models/no-lock.js). What can happen between the read and 
 Solid blue arrows point to blockers. Up to eight sessions fit in one drawing. For larger queues, select a waiting session to inspect its blockers.
 
 Try 15 pessimistic withdrawals with a 100 ms delay. Select a waiting session to inspect its blockers. The list shows the other waits from the same sample. Each T identifies a connection by PID. An optimistic version conflict alone creates no arrow. The graph shows waits captured by PostgreSQL.
+
+Is worker #2 the same as T2? Compare the PIDs. A worker represents a withdrawal request. T identifies a connection, which can change between attempts. If a request times out, check the balance against the approved withdrawals. The playground reports a contention error even when the balance is correct. An anomaly means the result differs from the expected state.
 
 ## Strategies Compared
 

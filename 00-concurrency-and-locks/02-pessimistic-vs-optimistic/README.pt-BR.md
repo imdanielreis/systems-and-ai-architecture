@@ -10,7 +10,7 @@ Para repetir a configuração do artigo, rode `npm run dev -- --article` nesta p
 
 Com saldo suficiente para 20 saques, confira quantos foram aprovados e quanto sobrou. Nos três modelos protegidos, se não houver falha técnica, espere 20 aprovações, 30 recusas, saldo zero e versão 21. No [saque sem lock](./models/no-lock.js), faça outra conta. O saldo caiu R$ 50 por saque aprovado?
 
-Use um banco de laboratório. A simulação recria `accounts`. Os testes (`npm test`) criam e removem um esquema próprio.
+Use um banco de laboratório com permissão para criar schemas. Cada execução cria a tabela `accounts` no próprio schema e remove o schema ao terminar. Os testes (`npm test`) também rodam em schemas isolados.
 
 ## Por onde começar no código
 
@@ -21,6 +21,8 @@ Comece pelo [saque sem lock](./models/no-lock.js). Entre o `SELECT` e o `UPDATE`
 As setas azuis contínuas apontam pra quem bloqueia. Com até 8 sessões, dá pra ver a fila inteira. A partir de 9, escolha uma sessão pra ver seus bloqueadores.
 
 Rode o pessimista com 15 saques e 100 ms de pausa. Escolha uma sessão na fila pra ver quem está segurando a vez dela. A lista mostra as outras esperas da mesma amostra. Cada T identifica uma conexão pelo PID. Se o otimista repetir uma tentativa porque a versão mudou, isso por si só não gera uma seta. O grafo de espera depende de um bloqueio observado na captura.
+
+O worker #2 é o T2? Compare os PIDs. O worker representa o pedido de saque. O T identifica a conexão, que pode mudar entre tentativas. Se um saque estourar o tempo de espera, confira o saldo dos saques aprovados. O playground mostra erro por contenção mesmo quando a conta fecha. A anomalia aparece quando o resultado diverge do esperado.
 
 ## Estratégias Comparadas
 
