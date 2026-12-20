@@ -32,6 +32,23 @@ export async function simulateConcurrentWithdrawals({
       [accountId, initialBalance],
     );
 
+    const sessions = new Set();
+    const workerPool = {
+      async connect() {
+        const client = await activePool.connect();
+        sessions.add(client.processID);
+        return client;
+      },
+      async query(sql, values) {
+        const client = await this.connect();
+        try {
+          return await client.query(sql, values);
+        } finally {
+          client.release();
+        }
+      },
+    };
+
     const t0 = performance.now();
     const nowMs = () => Math.round(performance.now() - t0);
 
@@ -39,7 +56,7 @@ export async function simulateConcurrentWithdrawals({
       const workerNum = idx + 1;
       return (async () => {
         const startMs = nowMs();
-        const opResult = await strategyFn(activePool, {
+        const opResult = await strategyFn(workerPool, {
           accountId,
           amount: withdrawAmount,
           thinkTimeMs,
@@ -62,21 +79,23 @@ export async function simulateConcurrentWithdrawals({
       const monitor = await activePool.connect();
       try {
         await sleep(Math.max(25, Math.min(thinkTimeMs + 20, 180)));
+        const pids = [...sessions].filter((pid) => pid !== monitor.processID);
+        const snapshotMs = nowMs();
         const { rows } = await monitor.query(
           `SELECT pid, locktype, transactionid, pg_blocking_pids(pid) AS blocked_by, relation::regclass::text AS table_name, mode, granted
            FROM pg_locks
-           WHERE pid <> pg_backend_pid()
+           WHERE pid = ANY($1::int[])
              AND (relation = 'accounts'::regclass OR locktype IN ('transactionid', 'tuple'))
-           ORDER BY granted ASC, pid ASC, locktype ASC
-           LIMIT 30`,
+           ORDER BY granted ASC, pid ASC, locktype ASC`,
+          [pids],
         );
-        return rows;
+        return { pgLocksSnapshot: rows, pids, snapshotMs };
       } finally {
         monitor.release();
       }
     })();
 
-    const [workerResults, pgLocksSnapshot] = await Promise.all([
+    const [workerResults, snapshot] = await Promise.all([
       Promise.all(workerPromises),
       monitorPromise,
     ]);
@@ -144,7 +163,7 @@ export async function simulateConcurrentWithdrawals({
       totalRetries,
       hasAnomaly,
       workerResults,
-      pgLocksSnapshot,
+      ...snapshot,
     };
   } finally {
     if (ownsPool) {

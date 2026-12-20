@@ -1,3 +1,4 @@
+import lab from "./lab.manifest.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createTestSchema } from "../test-schema.js";
@@ -124,4 +125,36 @@ test("os 50 pedidos do artigo preservam saldo e versão com proteção", async (
     assert.equal(result.actualBalance, 0, strategy);
     assert.equal(result.finalVersion, 21, strategy);
   }
+});
+
+test("a fila de saques mostra apenas as sessões da disputa", async (t) => {
+  await createTestSchema(t, database);
+  const pool = database.getPool(12);
+  t.after(() => pool.end());
+  const result = await lab.run(
+    {
+      strategy: "pessimistic",
+      initialBalance: 1000,
+      withdrawAmount: 10,
+      workers: 10,
+      thinkTimeMs: 80,
+    },
+    { pool },
+  );
+  const {
+    pids,
+    kind,
+    snapshots: [sample],
+  } = result.waitGraph;
+  assert.equal(kind, "waits");
+  assert.equal(pids.length, 10);
+  assert.equal(sample.rows, result.pgLocksSnapshot);
+  assert.ok(sample.rows.every((row) => pids.includes(row.pid)));
+  assert.ok(sample.links.some((link) => link.blocked_by.length > 0));
+  assert.ok(
+    sample.links.every((link) =>
+      link.blocked_by.every((pid) => pids.includes(pid)),
+    ),
+  );
+  assert.deepEqual(sample.cycle, []);
 });

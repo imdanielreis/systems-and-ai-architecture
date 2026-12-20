@@ -1,3 +1,4 @@
+import { snapshotGraph } from "../shared/wait-for-graph.js";
 import { resetEnvironment } from "./index.js";
 import { simulateConcurrentWithdrawals } from "./services/withdrawal-simulator.js";
 
@@ -194,6 +195,11 @@ export default {
         { label: "Versão Final da Linha", value: `v${sim.finalVersion}` },
       ],
       pgLocksSnapshot: sim.pgLocksSnapshot,
+      waitGraph:
+        sim.strategy === "pessimistic" ||
+        sim.pgLocksSnapshot.some((row) => !row.granted)
+          ? snapshotGraph(sim)
+          : undefined,
       timeline,
       logs,
     };
