@@ -70,4 +70,4 @@ O benchmark aquece as conexões, descarta a primeira rodada de cada estratégia 
 - [Primeira suíte, antes da refatoração](deadlock-evidence.log)
 - [Resumo dos 18 cenários e grafo do 5A](docs/scenarios.log)
 - [Benchmark com 30 rodadas](docs/benchmark.json)
-- [ADR-004](../../05-architecture-rfcs-adrs/ADR-004-deadlocks-ordenacao-locks-postgres.md)
+- [ADR-004](../../05-architecture-rfcs-adrs/ADR-004-deadlocks-and-lock-ordering-in-postgresql.md)

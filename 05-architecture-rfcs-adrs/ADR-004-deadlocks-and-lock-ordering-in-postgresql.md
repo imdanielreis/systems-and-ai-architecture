@@ -8,7 +8,7 @@
 
 No [ADR-001](./ADR-001-concurrency-control-account-balances.md) protegemos o saldo de uma conta. No [ADR-002](./ADR-002-write-skew-and-isolation-levels.md) a regra passou a depender de várias linhas. Agora temos outro problema. O que acontece quando duas transações já seguram parte dos locks e cada uma precisa do que a outra pegou?
 
-Alice transfere R$ 10 pro Bruno. Bruno transfere R$ 50 pra Alice. Se cada um começar pelo débito, as duas contas ficam travadas. Uma transação espera pela outra até o PostgreSQL intervir. Temos que proteger o dinheiro (*safety*) e permitir que os pedidos avancem (*liveness*). Dá pra preservar os R$ 300 do laboratório e ainda falhar em três dos cinco Pix.
+Alice transfere R$ 10 pro Bruno. Bruno transfere R$ 50 pra Alice. Se cada um começar pelo débito, as duas contas ficam travadas. Uma transação espera pela outra até o PostgreSQL intervir. Temos que proteger o dinheiro (_safety_) e permitir que os pedidos avancem (_liveness_). Dá pra preservar os R$ 300 do laboratório e ainda falhar em três dos cinco Pix.
 
 ## Decisão
 
@@ -37,11 +37,11 @@ A mesma ordem precisa valer para jobs, lotes e outros caminhos de escrita. Se to
 
 ### Tempo de espera
 
-| Configuração | Para que serve | No lab |
-| --- | --- | --- |
-| `deadlock_timeout` | Quando investigar uma espera por lock | 1 s no servidor usado |
-| `lock_timeout` | Limite por aquisição de lock | 0, exceto 6A e 6B |
-| `statement_timeout` | Limite por instrução | 10 s na nova suíte |
+| Configuração        | Para que serve                        | No lab                |
+| ------------------- | ------------------------------------- | --------------------- |
+| `deadlock_timeout`  | Quando investigar uma espera por lock | 1 s no servidor usado |
+| `lock_timeout`      | Limite por aquisição de lock          | 0, exceto 6A e 6B     |
+| `statement_timeout` | Limite por instrução                  | 10 s na nova suíte    |
 
 O primeiro relógio começa com a espera daquela sessão. O ciclo pode ter se formado depois. Em produção, limitar esperas e tentativas dentro do prazo do pedido. Usar um `lock_timeout` curto pode fazer aparecer `55P03` antes do `40P01`.
 
@@ -52,17 +52,17 @@ O primeiro relógio começa com a espera daquela sessão. O ciclo pode ter se fo
 [Log original](../00-concurrency-and-locks/04-deadlock/deadlock-evidence.log) de 19/12/2026, 22:28 UTC. PostgreSQL 16.0, Node.js 22.24.0, três contas de R$ 100, pausa de 100 ms e monitor a cada 100 ms. A primeira família só registrava tempo de parede. Nos outros casos, `totalTimeMs` mede o lote de workers. A coluna de resultados segue a ordem commits, saldo insuficiente, retries esgotados e violações do CHECK.
 
 | Cenário | Estratégia                                       | Ordenação         | Retries (`max`) | Tempo do lote (`totalTimeMs`) |  Parede |       Deadlocks (`40P01`) | Amostras com ciclo | Commit / Insuf. / Exaust. / CHECK | Saldos finais (1 / 2 / 3)     | Soma preservada |
-| ------- | ------------------------------------------------ | ----------------- | --------------: | -----------------------: | ------: | ------------------------: | ----------------: | --------------------------------- | ----------------------------- | --------------- |
-| **1A**  | 2× `UPDATE` direto                               | `false`           |               5 |                        — | 1303 ms | 1 (re-tentativa em 53 ms) |                 1 | Todas ok após retry               | `140.00` / `60.00` / `100.00` | `true`          |
-| **1B**  | 2× `UPDATE` direto                               | `true`            |               5 |                        — |  253 ms |                         0 |                 0 | Todas ok                          | `140.00` / `60.00` / `100.00` | `true`          |
-| **1C**  | 2× `UPDATE` direto                               | `false`           |               0 |                        — | 1145 ms |   ≥ 1 (`40P01` propagado) |                 1 | Falha não recuperada              | —                             | —               |
-| **2A**  | 5× `UPDATE` condicional                          | `false`           |               5 |                  1276 ms | 1336 ms |            2 (retries: 2) |                 2 | 4 / 1 / 0 / 0                     | `170.00` / `40.00` / `90.00`  | `true`          |
-| **2B**  | 5× `UPDATE` condicional                          | `true`            |               5 |                   417 ms |  464 ms |                         0 |                 0 | 5 / 0 / 0 / 0                     | `80.00` / `40.00` / `180.00`  | `true`          |
-| **2C**  | 5× `UPDATE` condicional                          | `false`           |               0 |                  1109 ms | 1145 ms |            3 (retries: 0) |                 2 | 1 / 1 / 3 / 0                     | `40.00` / `160.00` / `100.00` | `true`          |
-| **3A**  | 5× (2× `SELECT FOR UPDATE`)                      | `false`           |               5 |                  1324 ms | 1364 ms |            2 (retries: 2) |                 2 | 4 / 1 / 0 / 0                     | `80.00` / `110.00` / `110.00` | `true`          |
-| **3B**  | 5× (2× `SELECT FOR UPDATE`)                      | `true`            |               5 |                   425 ms |  470 ms |                         0 |                 0 | 4 / 1 / 0 / 0                     | `30.00` / `90.00` / `180.00`  | `true`          |
-| **4A**  | 5× (1× `ORDER BY id FOR UPDATE`) + check JS e DB | `SQL ORDER BY id` |               5 |                   533 ms |  584 ms |                         0 |                 0 | 5 / 0 / 0 / 0                     | `80.00` / `40.00` / `180.00`  | `true`          |
-| **4B**  | 5× (1× `ORDER BY id FOR UPDATE`) + só `CHECK` DB | `SQL ORDER BY id` |               5 |                   533 ms |  592 ms |                         0 |                 0 | 5 / 0 / 0 / 0                     | `80.00` / `40.00` / `180.00`  | `true`          |
+| ------- | ------------------------------------------------ | ----------------- | --------------: | ----------------------------: | ------: | ------------------------: | -----------------: | --------------------------------- | ----------------------------- | --------------- |
+| **1A**  | 2× `UPDATE` direto                               | `false`           |               5 |                             — | 1303 ms | 1 (re-tentativa em 53 ms) |                  1 | Todas ok após retry               | `140.00` / `60.00` / `100.00` | `true`          |
+| **1B**  | 2× `UPDATE` direto                               | `true`            |               5 |                             — |  253 ms |                         0 |                  0 | Todas ok                          | `140.00` / `60.00` / `100.00` | `true`          |
+| **1C**  | 2× `UPDATE` direto                               | `false`           |               0 |                             — | 1145 ms |   ≥ 1 (`40P01` propagado) |                  1 | Falha não recuperada              | —                             | —               |
+| **2A**  | 5× `UPDATE` condicional                          | `false`           |               5 |                       1276 ms | 1336 ms |            2 (retries: 2) |                  2 | 4 / 1 / 0 / 0                     | `170.00` / `40.00` / `90.00`  | `true`          |
+| **2B**  | 5× `UPDATE` condicional                          | `true`            |               5 |                        417 ms |  464 ms |                         0 |                  0 | 5 / 0 / 0 / 0                     | `80.00` / `40.00` / `180.00`  | `true`          |
+| **2C**  | 5× `UPDATE` condicional                          | `false`           |               0 |                       1109 ms | 1145 ms |            3 (retries: 0) |                  2 | 1 / 1 / 3 / 0                     | `40.00` / `160.00` / `100.00` | `true`          |
+| **3A**  | 5× (2× `SELECT FOR UPDATE`)                      | `false`           |               5 |                       1324 ms | 1364 ms |            2 (retries: 2) |                  2 | 4 / 1 / 0 / 0                     | `80.00` / `110.00` / `110.00` | `true`          |
+| **3B**  | 5× (2× `SELECT FOR UPDATE`)                      | `true`            |               5 |                        425 ms |  470 ms |                         0 |                  0 | 4 / 1 / 0 / 0                     | `30.00` / `90.00` / `180.00`  | `true`          |
+| **4A**  | 5× (1× `ORDER BY id FOR UPDATE`) + check JS e DB | `SQL ORDER BY id` |               5 |                        533 ms |  584 ms |                         0 |                  0 | 5 / 0 / 0 / 0                     | `80.00` / `40.00` / `180.00`  | `true`          |
+| **4B**  | 5× (1× `ORDER BY id FOR UPDATE`) + só `CHECK` DB | `SQL ORDER BY id` |               5 |                        533 ms |  592 ms |                         0 |                  0 | 5 / 0 / 0 / 0                     | `80.00` / `40.00` / `180.00`  | `true`          |
 
 O ganho de 80,6% veio de **1A → 1B** naquela rodada. Os dois usaram `UPDATE` direto com até cinco retries. No [1A](../00-concurrency-and-locks/04-deadlock/models/scenarios.js), a barreira força as duas sessões a chegar ao primeiro lock antes de prosseguir. No 1B a ordenação leva ambas à mesma conta primeiro, por isso desligamos a barreira. A [consulta única](../00-concurrency-and-locks/04-deadlock/models/single.js) entra na série 4. No 1A houve ainda espera pela detecção, rollback, 53 ms de backoff programado e nova tentativa. Não dá pra atribuir toda a diferença a um cronômetro de 1 s ou às quatro camadas juntas.
 
@@ -74,13 +74,13 @@ No 2A, aos 114 ms, os cinco PIDs estavam no anel observado. Não receber `40P01`
 
 [JSON completo](../00-concurrency-and-locks/04-deadlock/docs/benchmark.json). PostgreSQL 16.0 local em ARM64, Node.js 26.8.1, conexões aquecidas, primeira rodada descartada, ordem das estratégias alternada e monitor desligado. São 30 lotes de 5 Pix por variante, com até 5 retries e 100 ms de processamento simulado. O `CHECK` está presente em todas as variantes. Em cada lote voltamos a R$ 100 por conta.
 
-| Estratégia | p50 | p95 | p99 | Aborts 40P01 | Commits / recusas | Commits/s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| UPDATE condicional, origem primeiro | 1.115 ms | 1.323 ms | 3.320 ms | 69 | 124 / 26 | 2,97 |
-| UPDATE condicional, ordenado | 210 ms | 422 ms | 424 ms | 0 | 119 / 31 | 10,55 |
-| Dois SELECT FOR UPDATE, origem primeiro | 1.323 ms | 4.298 ms | 4.520 ms | 102 | 126 / 24 | 1,86 |
-| Dois SELECT FOR UPDATE, ordenados | 215 ms | 428 ms | 431 ms | 0 | 125 / 25 | 9,78 |
-| Uma consulta ordenada, validação e CHECK | 216 ms | 530 ms | 532 ms | 0 | 131 / 19 | 9,43 |
+| Estratégia                               |      p50 |      p95 |      p99 | Aborts 40P01 | Commits / recusas | Commits/s |
+| ---------------------------------------- | -------: | -------: | -------: | -----------: | ----------------: | --------: |
+| UPDATE condicional, origem primeiro      | 1.115 ms | 1.323 ms | 3.320 ms |           69 |          124 / 26 |      2,97 |
+| UPDATE condicional, ordenado             |   210 ms |   422 ms |   424 ms |            0 |          119 / 31 |     10,55 |
+| Dois SELECT FOR UPDATE, origem primeiro  | 1.323 ms | 4.298 ms | 4.520 ms |          102 |          126 / 24 |      1,86 |
+| Dois SELECT FOR UPDATE, ordenados        |   215 ms |   428 ms |   431 ms |            0 |          125 / 25 |      9,78 |
+| Uma consulta ordenada, validação e CHECK |   216 ms |   530 ms |   532 ms |            0 |          131 / 19 |      9,43 |
 
 Cada percentil usa os 150 pedidos daquela variante, incluindo as recusas e a espera pelos retries. Os 171 abortos foram de **tentativas**. Nenhum pedido terminou com falha técnica e os 150 lotes reconciliaram. O p99 aqui depende dos dois maiores tempos de cada amostra. As medições são locais, com outras atividades na máquina, e não estabelecem um SLA.
 
@@ -90,13 +90,13 @@ Prefira comparar cada estratégia consigo mesma, variando a ordem. No `UPDATE` c
 
 [Resumo dos 18 cenários e amostras do 5A](../00-concurrency-and-locks/04-deadlock/docs/scenarios.log). Tempos de uma execução, separados dos percentis do benchmark.
 
-| Caso | Observação em uma execução |
-| --- | --- |
-| 4C / 4D | R$ 150 contra R$ 100. Só o CHECK devolveu `23514` em 104 ms. A validação antecipada recusou em 2 ms. Nenhum retry. |
-| 5A | Depois de observado o ciclo entre duas sessões, a terceira pediu só a conta 1. Aos 205 ms estava fora do anel e bloqueada. Sua operação levou 999 ms sem receber `40P01`. |
-| 5B | Dois pares independentes em quatro contas completaram juntos em 106 ms. |
-| 6A / 6B | Com 300 ms de limite houve `55P03`. Com 4.000 ms o detector chegou primeiro e vimos `40P01`. |
-| 7A / 7B | Oito Pix em 16 contas. Um destino comum levou 833 ms, oito pares independentes levaram 108 ms. |
+| Caso    | Observação em uma execução                                                                                                                                                |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4C / 4D | R$ 150 contra R$ 100. Só o CHECK devolveu `23514` em 104 ms. A validação antecipada recusou em 2 ms. Nenhum retry.                                                        |
+| 5A      | Depois de observado o ciclo entre duas sessões, a terceira pediu só a conta 1. Aos 205 ms estava fora do anel e bloqueada. Sua operação levou 999 ms sem receber `40P01`. |
+| 5B      | Dois pares independentes em quatro contas completaram juntos em 106 ms.                                                                                                   |
+| 6A / 6B | Com 300 ms de limite houve `55P03`. Com 4.000 ms o detector chegou primeiro e vimos `40P01`.                                                                              |
+| 7A / 7B | Oito Pix em 16 contas. Um destino comum levou 833 ms, oito pares independentes levaram 108 ms.                                                                            |
 
 No teste de três contas, quaisquer dois pares compartilham pelo menos uma conta. Cinco operações confirmadas, cada uma com 100 ms segurando o par inteiro, já consomem pelo menos 500 ms nessa parte do fluxo. O 4A original levou 533 ms. Uma única consulta para obter os locks simplifica o protocolo, mas continua existindo fila.
 

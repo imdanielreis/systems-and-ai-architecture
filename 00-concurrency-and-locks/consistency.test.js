@@ -17,7 +17,7 @@ const docs = "../05-architecture-rfcs-adrs/";
 const adrs = [
   docs + "ADR-001-concurrency-control-account-balances.md",
   docs + "ADR-002-write-skew-and-isolation-levels.md",
-  docs + "ADR-004-deadlocks-ordenacao-locks-postgres.md",
+  docs + "ADR-004-deadlocks-and-lock-ordering-in-postgresql.md",
 ];
 const labs = [locks, debit, shift, pix];
 const roster = JSON.parse(read(shift.id + "/docs/benchmark.json"));
@@ -103,7 +103,7 @@ function measured(id) {
 }
 
 test("os links locais dos READMEs e ADRs existem", () => {
-  for (const file of [...adrs, "README.md"]) checkLinks(file);
+  for (const file of [...adrs, docs + "README.md", "README.md"]) checkLinks(file);
   for (const lab of labs) {
     checkLinks(lab.id + "/README.pt-BR.md");
     if (lab !== pix) checkLinks(lab.id + "/README.md");
