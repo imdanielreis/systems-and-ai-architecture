@@ -31,12 +31,12 @@ Voltando aos dois saques, o primeiro deixa R$ 50. Se o segundo precisou esperar,
 
 ### Quando mudar de estratégia?
 
-| Situação | Escolha | Custo que aceitamos |
-| --- | --- | --- |
-| O débito depende só da própria linha | `UPDATE` condicional, mesmo com alta contenção | A escrita ainda pode esperar outra transação. |
-| Precisamos conferir e alterar várias linhas conhecidas em uma transação curta | Pessimista, com `SELECT ... FOR UPDATE` nas linhas envolvidas, sempre na mesma ordem | A conexão e os locks ficam ocupados até o fim da transação. Ainda pode haver timeout ou deadlock. |
-| A aplicação precisa calcular antes de gravar, o cálculo pode ser repetido e a versão raramente muda nesse intervalo | Otimista, com `WHERE id = $2 AND version = $3` | A escrita pode esperar. Se a versão mudou, precisamos reler e refazer a conta. |
-| A regra depende de um conjunto que pode ganhar novas linhas durante a validação | Avaliar uma restrição no banco ou `SERIALIZABLE` em uma decisão própria | Travar só as linhas encontradas pode deixar a regra desprotegida. |
+| Situação                                                                                                            | Escolha                                                                              | Custo que aceitamos                                                                               |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| O débito depende só da própria linha                                                                                | `UPDATE` condicional, mesmo com alta contenção                                       | A escrita ainda pode esperar outra transação.                                                     |
+| Precisamos conferir e alterar várias linhas conhecidas em uma transação curta                                       | Pessimista, com `SELECT ... FOR UPDATE` nas linhas envolvidas, sempre na mesma ordem | A conexão e os locks ficam ocupados até o fim da transação. Ainda pode haver timeout ou deadlock. |
+| A aplicação precisa calcular antes de gravar, o cálculo pode ser repetido e a versão raramente muda nesse intervalo | Otimista, com `WHERE id = $2 AND version = $3`                                       | A escrita pode esperar. Se a versão mudou, precisamos reler e refazer a conta.                    |
+| A regra depende de um conjunto que pode ganhar novas linhas durante a validação                                     | Avaliar uma restrição no banco ou `SERIALIZABLE` em uma decisão própria              | Travar só as linhas encontradas pode deixar a regra desprotegida.                                 |
 
 O caso **Sem Lock** fica no laboratório para reproduzir o erro. O problema é sobrescrever o saldo com um cálculo antigo sem conferir se a linha mudou.
 
@@ -64,28 +64,28 @@ No benchmark mudei a pergunta. **Se houver dinheiro para todo mundo, quantos ped
 
 Cada conta começou com R$ 1 milhão. Rodei o PostgreSQL 16.0 em Docker e o Node.js 26.12.1 localmente. Cada rodada usou um pool novo de 20 conexões, compartilhado pelas estratégias na ordem da tabela. A sequência de contas por worker é fixa, com semente 42. O escalonamento e o sorteio do backoff variam.
 
-| Cenário | Contas | Workers × pedidos | Saque | Pausa |
-| --- | ---: | ---: | ---: | ---: |
-| A · Baixa contenção | 1.000 | 50 × 10 | R$ 10 | 0 ms |
-| B · Mesma conta | 1 | 100 × 20 | R$ 50 | 0 ms |
-| C · Contenção moderada | 10 | 50 × 10 | R$ 10 | 25 ms |
+| Cenário                | Contas | Workers × pedidos | Saque | Pausa |
+| ---------------------- | -----: | ----------------: | ----: | ----: |
+| A · Baixa contenção    |  1.000 |           50 × 10 | R$ 10 |  0 ms |
+| B · Mesma conta        |      1 |          100 × 20 | R$ 50 |  0 ms |
+| C · Contenção moderada |     10 |           50 × 10 | R$ 10 | 25 ms |
 
 Descartei uma rodada de aquecimento. Cada coluna mostra a mediana de cinco rodadas. Os percentis em ms são calculados por rodada e incluem a espera no pool, as novas tentativas e os pedidos que falharam. A vazão conta apenas débitos aprovados por segundo. Retries e falhas são contagens por rodada.
 
-| Cenário | Estratégia | Aprovados/s | p50 | p95 | p99 | Retries | Falhas |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| A | Pessimista | 3845,58 | 10,96 | 29,27 | 34,06 | 0 | 0 |
-| A | Otimista | 8420,17 | 5,63 | 7,1 | 11,85 | 18 | 0 |
-| A | Otimista com backoff | 8228,41 | 5,5 | 6,95 | 12,54 | 19 | 0 |
-| A | Atomic Update | 13569,73 | 3,48 | 4,51 | 4,98 | 0 | 0 |
-| B | Pessimista | 1663,12 | 54,68 | 85,55 | 107,74 | 0 | 0 |
-| B | Otimista | 162,68 | 377,64 | 1226,74 | 1270,56 | 84545 | 268 |
-| B | Otimista com backoff | 560,17 | 43,46 | 653,98 | 1103,81 | 14634 | 0 |
-| B | Atomic Update | 3995,72 | 22,68 | 35,83 | 44,49 | 0 | 0 |
-| C | Pessimista | 244,85 | 168,9 | 280,18 | 329,94 | 0 | 0 |
-| C | Otimista | 255,82 | 82,72 | 426,17 | 721,98 | 1969 | 0 |
-| C | Otimista com backoff | 231,53 | 57,13 | 550,55 | 845,52 | 1453 | 0 |
-| C | Atomic Update | 1741,8 | 27,43 | 36,29 | 40,72 | 0 | 0 |
+| Cenário | Estratégia           | Aprovados/s |    p50 |     p95 |     p99 | Retries | Falhas |
+| ------- | -------------------- | ----------: | -----: | ------: | ------: | ------: | -----: |
+| A       | Pessimista           |     3845,58 |  10,96 |   29,27 |   34,06 |       0 |      0 |
+| A       | Otimista             |     8420,17 |   5,63 |     7,1 |   11,85 |      18 |      0 |
+| A       | Otimista com backoff |     8228,41 |    5,5 |    6,95 |   12,54 |      19 |      0 |
+| A       | Atomic Update        |    13569,73 |   3,48 |    4,51 |    4,98 |       0 |      0 |
+| B       | Pessimista           |     1663,12 |  54,68 |   85,55 |  107,74 |       0 |      0 |
+| B       | Otimista             |      162,68 | 377,64 | 1226,74 | 1270,56 |   84545 |    268 |
+| B       | Otimista com backoff |      560,17 |  43,46 |  653,98 | 1103,81 |   14634 |      0 |
+| B       | Atomic Update        |     3995,72 |  22,68 |   35,83 |   44,49 |       0 |      0 |
+| C       | Pessimista           |      244,85 |  168,9 |  280,18 |  329,94 |       0 |      0 |
+| C       | Otimista             |      255,82 |  82,72 |  426,17 |  721,98 |    1969 |      0 |
+| C       | Otimista com backoff |      231,53 |  57,13 |  550,55 |  845,52 |    1453 |      0 |
+| C       | Atomic Update        |      1741,8 |  27,43 |   36,29 |   40,72 |       0 |      0 |
 
 [Resultados das cinco rodadas em CSV](../00-concurrency-and-locks/02-pessimistic-vs-optimistic/benchmarks/ADR-001.csv)
 

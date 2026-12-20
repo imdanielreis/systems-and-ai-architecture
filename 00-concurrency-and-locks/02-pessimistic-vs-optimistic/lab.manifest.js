@@ -29,7 +29,7 @@ function formatWorkerView(strategy, w) {
       label,
       status: "error",
       badge: "EXCEDEU RETRIES",
-      detail: `Versão mudou em todas as ${w.retries + 1} tentativas`
+      detail: `Versão mudou em todas as ${w.retries + 1} tentativas`,
     };
   }
 
@@ -42,14 +42,15 @@ function formatWorkerView(strategy, w) {
     label,
     status: "wait",
     badge: "SEM SALDO",
-    detail: w.retries > 0 ? `${readInfo} após ${w.retries} retries` : readInfo
+    detail: w.retries > 0 ? `${readInfo} após ${w.retries} retries` : readInfo,
   };
 }
 
 export default {
   id: "02-pessimistic-vs-optimistic",
   module: "00 · Concurrency & Locks",
-  title: "02 · Saques Concorrentes: Sem Lock vs. Pessimista vs. Otimista vs. Atômico",
+  title:
+    "02 · Saques Concorrentes: Sem Lock vs. Pessimista vs. Otimista vs. Atômico",
   description:
     "Simula múltiplos workers tentando sacar simultaneamente da mesma conta bancária usando as implementações reais do módulo (Sem Lock, FOR UPDATE, Optimistic Version e Atomic Update).",
   inputs: [
@@ -59,11 +60,23 @@ export default {
       type: "select",
       default: "pessimistic",
       options: [
-        { value: "none", label: "Sem Lock (Expõe Race Condition / Lost Update)" },
-        { value: "pessimistic", label: "Lock Pessimista (SELECT ... FOR UPDATE)" },
-        { value: "optimistic", label: "Lock Otimista (Coluna version + Retry)" },
-        { value: "atomic", label: "Atomic Update (UPDATE ... WHERE balance >= $1)" }
-      ]
+        {
+          value: "none",
+          label: "Sem Lock (Expõe Race Condition / Lost Update)",
+        },
+        {
+          value: "pessimistic",
+          label: "Lock Pessimista (SELECT ... FOR UPDATE)",
+        },
+        {
+          value: "optimistic",
+          label: "Lock Otimista (Coluna version + Retry)",
+        },
+        {
+          value: "atomic",
+          label: "Atomic Update (UPDATE ... WHERE balance >= $1)",
+        },
+      ],
     },
     {
       name: "initialBalance",
@@ -71,7 +84,7 @@ export default {
       type: "number",
       default: 1000,
       min: 50,
-      max: 1000000
+      max: 1000000,
     },
     {
       name: "withdrawAmount",
@@ -79,7 +92,7 @@ export default {
       type: "number",
       default: 100,
       min: 1,
-      max: 100000
+      max: 100000,
     },
     {
       name: "workers",
@@ -87,7 +100,7 @@ export default {
       type: "number",
       default: 15,
       min: 2,
-      max: 50
+      max: 50,
     },
     {
       name: "thinkTimeMs",
@@ -95,7 +108,7 @@ export default {
       type: "number",
       default: 50,
       min: 0,
-      max: 5000
+      max: 5000,
     },
     {
       name: "lockTimeoutMs",
@@ -103,7 +116,7 @@ export default {
       type: "number",
       default: 3000,
       min: 100,
-      max: 10000
+      max: 10000,
     },
     {
       name: "maxRetries",
@@ -111,8 +124,8 @@ export default {
       type: "number",
       default: 100,
       min: 0,
-      max: 500
-    }
+      max: 500,
+    },
   ],
 
   async run(params, { pool }) {
@@ -120,17 +133,17 @@ export default {
 
     const sim = await simulateConcurrentWithdrawals({
       ...params,
-      pool
+      pool,
     });
 
     const logs = [
-      `Iniciando simulação: estratégia=${sim.strategy} | saldo=R$${sim.initialBalance} | saque=R$${sim.withdrawAmount} | workers=${sim.workers}`
+      `Iniciando simulação: estratégia=${sim.strategy} | saldo=R$${sim.initialBalance} | saque=R$${sim.withdrawAmount} | workers=${sim.workers}`,
     ];
 
     const timeline = sim.workerResults.map((w) => {
       const view = formatWorkerView(sim.strategy, w);
       logs.push(
-        `${view.label} | ${view.badge.padEnd(11)} | ${w.endMs - w.startMs}ms | ${view.detail}`
+        `${view.label} | ${view.badge.padEnd(11)} | ${w.endMs - w.startMs}ms | ${view.detail}`,
       );
       return {
         label: view.label,
@@ -138,7 +151,7 @@ export default {
         endMs: w.endMs,
         status: view.status,
         badge: view.badge,
-        detail: view.detail
+        detail: view.detail,
       };
     });
 
@@ -153,12 +166,13 @@ export default {
 
     if (sim.hasAnomaly) {
       const lostAmount = Number(
-        (sim.actualBalance - sim.expectedIfAllApprovedApplied).toFixed(2)
+        (sim.actualBalance - sim.expectedIfAllApprovedApplied).toFixed(2),
       );
       headline = `Anomalia de Concorrência! ${sim.approvedCount} saques retornaram sucesso, mas o saldo final ficou em R$ ${sim.actualBalance.toFixed(2)}`;
-      detail = sim.strategy === "none"
-        ? `Sem lock, múltiplas transações leram o mesmo saldo antigo e sobrescreveram umas às outras (Lost Update de R$ ${lostAmount.toFixed(2)}).`
-        : `Saldo esperado: R$ ${sim.expectedBalance.toFixed(2)}. Versão esperada: v${1 + sim.approvedCount}. Versão encontrada: v${sim.finalVersion}.`;
+      detail =
+        sim.strategy === "none"
+          ? `Sem lock, múltiplas transações leram o mesmo saldo antigo e sobrescreveram umas às outras (Lost Update de R$ ${lostAmount.toFixed(2)}).`
+          : `Saldo esperado: R$ ${sim.expectedBalance.toFixed(2)}. Versão esperada: v${1 + sim.approvedCount}. Versão encontrada: v${sim.finalVersion}.`;
     }
 
     return {
@@ -167,18 +181,21 @@ export default {
         headline,
         detail,
         expectedBalance: sim.expectedBalance,
-        actualBalance: sim.actualBalance
+        actualBalance: sim.actualBalance,
       },
       metrics: [
         { label: "Tempo dos saques", value: `${sim.totalDurationMs} ms` },
-        { label: "Saques Aprovados", value: `${sim.approvedCount} / ${sim.workers}` },
+        {
+          label: "Saques Aprovados",
+          value: `${sim.approvedCount} / ${sim.workers}`,
+        },
         { label: "Recusados (Sem Saldo)", value: String(sim.rejectedCount) },
         { label: "Retries Otimistas", value: String(sim.totalRetries) },
-        { label: "Versão Final da Linha", value: `v${sim.finalVersion}` }
+        { label: "Versão Final da Linha", value: `v${sim.finalVersion}` },
       ],
       pgLocksSnapshot: sim.pgLocksSnapshot,
       timeline,
-      logs
+      logs,
     };
-  }
+  },
 };

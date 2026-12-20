@@ -18,9 +18,9 @@ Comece pelo [saque sem lock](./models/no-lock.js). Entre o `SELECT` e o `UPDATE`
 
 ## Estratégias Comparadas
 
-- **Sem Lock (`none`):** Demonstra a condição de corrida (*Lost Update*) quando múltiplas transações leem o mesmo saldo simultaneamente e sobrescrevem umas às outras.
+- **Sem Lock (`none`):** Demonstra a condição de corrida (_Lost Update_) quando múltiplas transações leem o mesmo saldo simultaneamente e sobrescrevem umas às outras.
 - **Lock Pessimista (`pessimistic`):** Serializa o acesso com `SELECT ... FOR UPDATE`, evitando anomalias ao custo de bloqueio em nível de linha.
-- **Lock Otimista (`optimistic`):** Utiliza coluna `version` com *compare-and-swap* (`WHERE id = $2 AND version = $3`) e retentativas em caso de conflito.
+- **Lock Otimista (`optimistic`):** Utiliza coluna `version` com _compare-and-swap_ (`WHERE id = $2 AND version = $3`) e retentativas em caso de conflito.
 - **Update Atômico (`atomic`):** Executa atualização condicional em uma única instrução (`UPDATE accounts SET balance = balance - $1, version = version + 1 WHERE id = $2 AND balance >= $1`).
 
 ## Como Executar

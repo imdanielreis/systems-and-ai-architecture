@@ -26,16 +26,16 @@ npm run dev
 
 No playground, rode `npm run playground` na raiz e abra [localhost:3000](http://localhost:3000). Escolha **04 · Deadlocks e ordenação de locks**. No cenário 5A, selecione uma amostra com três sessões esperando. A seta aponta pra quem bloqueia. Em vermelho aparece um ciclo encontrado pelo monitor. Confira a tabela de locks daquela mesma amostra.
 
-| Cenário | O que investigar |
-| --- | --- |
+| Cenário      | O que investigar                                                                |
+| ------------ | ------------------------------------------------------------------------------- |
 | 1A / 1B / 1C | Duas transferências opostas, com retry, ordenação ou nenhuma das duas proteções |
-| 2A / 2B / 2C | Cinco transferências, `UPDATE` condicional, sem ordem, com ordem e sem retry |
-| 3A / 3B | Dois `SELECT FOR UPDATE`, com e sem inversão |
-| 4A / 4B | Uma leitura ordenada, com validação antecipada ou só o `CHECK` para o saldo |
-| 4C / 4D | Transferir R$ 150 com R$ 100. Compare `23514` e `INSUFFICIENT_FUNDS` |
-| 5A / 5B | Terceira sessão fora do ciclo e dois pares independentes |
-| 6A / 6B | `lock_timeout` de 300 ou 4.000 ms com `deadlock_timeout` de 1 s |
-| 7A / 7B | Oito Pix em 16 contas, uma conta quente ou pares disjuntos |
+| 2A / 2B / 2C | Cinco transferências, `UPDATE` condicional, sem ordem, com ordem e sem retry    |
+| 3A / 3B      | Dois `SELECT FOR UPDATE`, com e sem inversão                                    |
+| 4A / 4B      | Uma leitura ordenada, com validação antecipada ou só o `CHECK` para o saldo     |
+| 4C / 4D      | Transferir R$ 150 com R$ 100. Compare `23514` e `INSUFFICIENT_FUNDS`            |
+| 5A / 5B      | Terceira sessão fora do ciclo e dois pares independentes                        |
+| 6A / 6B      | `lock_timeout` de 300 ou 4.000 ms com `deadlock_timeout` de 1 s                 |
+| 7A / 7B      | Oito Pix em 16 contas, uma conta quente ou pares disjuntos                      |
 
 A suíte assume PostgreSQL 16 com `deadlock_timeout = 1s`. A barreira sincroniza a primeira tentativa nos cenários de duas transferências invertidas e nos pares independentes do 5B. Nos testes de estresse, quem consegue saldo depende da ordem de execução. O monitor coleta mudanças a cada 100 ms por padrão. `peakWaitMs` é a maior espera individual vista em uma amostra.
 
@@ -43,15 +43,15 @@ A suíte assume PostgreSQL 16 com `deadlock_timeout = 1s`. A barreira sincroniza
 
 ## Reproduzindo o artigo
 
-| O que quero ver | Cenários | Onde olhar |
-| --- | --- | --- |
-| Alice e Bruno disputando as contas | 1A, 1B, 1C | [Dois UPDATEs](models/basic.js) |
-| Os cinco Pix da Karla, da Alice e do Bruno | 2A, 2B, 2C | [UPDATE condicional](models/conditional.js) |
-| A pausa entre um lock e outro | 3A, 3B | [Dois SELECTs](models/separate.js) |
-| A pausa com as duas contas travadas e a validação do saldo | 4A, 4B, 4C, 4D | [Uma consulta ordenada](models/single.js) |
-| Karla esperando fora do ciclo | 5A | [Terceira conexão](models/postgres-account.js) |
-| Pares independentes e conta disputada | 5B, 7A, 7B | [Pares de contas](models/scenarios.js) |
-| Qual relógio dispara primeiro | 6A, 6B | [Timeout e retry](models/retry-helper.js) |
+| O que quero ver                                            | Cenários       | Onde olhar                                     |
+| ---------------------------------------------------------- | -------------- | ---------------------------------------------- |
+| Alice e Bruno disputando as contas                         | 1A, 1B, 1C     | [Dois UPDATEs](models/basic.js)                |
+| Os cinco Pix da Karla, da Alice e do Bruno                 | 2A, 2B, 2C     | [UPDATE condicional](models/conditional.js)    |
+| A pausa entre um lock e outro                              | 3A, 3B         | [Dois SELECTs](models/separate.js)             |
+| A pausa com as duas contas travadas e a validação do saldo | 4A, 4B, 4C, 4D | [Uma consulta ordenada](models/single.js)      |
+| Karla esperando fora do ciclo                              | 5A             | [Terceira conexão](models/postgres-account.js) |
+| Pares independentes e conta disputada                      | 5B, 7A, 7B     | [Pares de contas](models/scenarios.js)         |
+| Qual relógio dispara primeiro                              | 6A, 6B         | [Timeout e retry](models/retry-helper.js)      |
 
 Os 1.303 ms e 253 ms vieram de 1A e 1B. No 1A a barreira espera cada Pix travar sua primeira conta. No 1B ambos começam pela conta 1 e a barreira fica desligada. Se o primeiro esperasse o segundo pegar a mesma chave, como ele ia conseguir terminar?
 

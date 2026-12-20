@@ -15,7 +15,11 @@ export async function balances(client) {
   const { rows } = await client.query(
     "SELECT id, name, (balance * 100)::bigint AS cents FROM accounts ORDER BY id",
   );
-  return rows.map(({ id, name, cents }) => ({ id, name, cents: Number(cents) }));
+  return rows.map(({ id, name, cents }) => ({
+    id,
+    name,
+    cents: Number(cents),
+  }));
 }
 
 export function reconcile(before, after, results) {
@@ -29,10 +33,12 @@ export function reconcile(before, after, results) {
   const initialTotal = total(before);
   const finalTotal = total(after);
   return {
-    initialTotal, finalTotal,
+    initialTotal,
+    finalTotal,
     totalPreserved: initialTotal === finalTotal,
     hasNegativeBalance: after.some((row) => row.cents < 0),
-    reconciled: expected.size === after.length &&
+    reconciled:
+      expected.size === after.length &&
       after.every(({ id, cents }) => expected.get(id) === cents),
   };
 }

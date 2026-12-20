@@ -9,13 +9,13 @@
 
 ## Contexto
 
-No [ADR-001](./ADR-001-concurrency-control-account-balances.md), o problema cabia em **uma única linha**: dois saques disputando o saldo da mesma conta. Aqui a regra cruza **várias linhas** ao mesmo tempo: *"um turno nunca pode ficar com menos de 1 médico de plantão"*.
+No [ADR-001](./ADR-001-concurrency-control-account-balances.md), o problema cabia em **uma única linha**: dois saques disputando o saldo da mesma conta. Aqui a regra cruza **várias linhas** ao mesmo tempo: _"um turno nunca pode ficar com menos de 1 médico de plantão"_.
 
 No laboratório `03-isolation-and-write-skew`, o turno 1 começa com 2 médicos ativos (`Ana` e `Bruno`). Duas transações concorrentes (`conn1` e `conn2`) consultam o turno ao mesmo tempo, veem `2 > 1` e cada uma tenta tirar um médico **diferente** do plantão:
 
 - Em `READ COMMITTED`, cada consulta enxerga os dados commitados até o início daquela consulta. Aqui as duas leituras acontecem antes do primeiro `COMMIT`. Como Ana e Bruno atualizam linhas diferentes, os dois conseguem sair.
 - Em `REPEATABLE READ`, cada transação usa seu próprio snapshot estável. As duas enxergam os mesmos 2 médicos neste teste. Congelar a leitura não resolve a dependência entre as decisões.
-- Em `SERIALIZABLE`, o PostgreSQL usa SSI (*Serializable Snapshot Isolation*). O `SIReadLock` ajuda a rastrear dependências sem bloquear quem escreve. O banco pode abortar uma transação preventivamente com `40001`, inclusive durante uma instrução. No cenário clássico do lab aconteceu no `COMMIT` de `conn2`. A aplicação não pode depender de quem vai perder a disputa nem de quando isso vai acontecer.
+- Em `SERIALIZABLE`, o PostgreSQL usa SSI (_Serializable Snapshot Isolation_). O `SIReadLock` ajuda a rastrear dependências sem bloquear quem escreve. O banco pode abortar uma transação preventivamente com `40001`, inclusive durante uma instrução. No cenário clássico do lab aconteceu no `COMMIT` de `conn2`. A aplicação não pode depender de quem vai perder a disputa nem de quando isso vai acontecer.
 - Em `READ COMMITTED + FOR UPDATE`, travamos as linhas ativas em ordem de `id`. Depois da espera, o PostgreSQL reavalia o `WHERE` na versão atualizada da linha de Ana. Ela deixou de atender ao filtro. Sobra Bruno, que recusa a própria saída.
 - Também dá pra travar só a linha do turno em `shifts` e consultar os médicos **na próxima instrução**, já com o lock adquirido. Em `READ COMMITTED` essa consulta começa com um novo snapshot.
 
@@ -25,20 +25,20 @@ A pergunta que orientou esta decisão foi: **se o `SERIALIZABLE` deixa os dois a
 
 1. Para a saída de plantão, em um turno pequeno e muito disputado, usar **`READ COMMITTED + SELECT ... FOR UPDATE` nos médicos ativos**, com transação curta. Essa é a operação que reproduzimos no laboratório.
 2. Quando a regra envolver a composição do turno (entrada, saída, exclusão ou transferência), preferir **travar o turno** se conseguirmos aplicar o mesmo protocolo em todos os caminhos de escrita. Numa transferência, travar os dois turnos em ordem de `id` antes de validar a cobertura de cada um. Isso vale também pro job que roda de madrugada e pro ajuste manual do administrador.
-3. Para predicados dinâmicos ou regras que cruzam tabelas sem um ponto claro de sincronização, usar **`SERIALIZABLE`** nas transações que participam da regra. Aqui escolhemos repetir a transação inteira em caso de `40001`, incluindo a leitura e a decisão. Definir limite, backoff exponencial com *full jitter* e tratamento da falha final. Deixar efeitos externos, como avisar o médico, para depois do `COMMIT`.
+3. Para predicados dinâmicos ou regras que cruzam tabelas sem um ponto claro de sincronização, usar **`SERIALIZABLE`** nas transações que participam da regra. Aqui escolhemos repetir a transação inteira em caso de `40001`, incluindo a leitura e a decisão. Definir limite, backoff exponencial com _full jitter_ e tratamento da falha final. Deixar efeitos externos, como avisar o médico, para depois do `COMMIT`.
 4. Manter o contrato comum dos labs (`strategy`, `workers`, `thinkTimeMs` e `lockTimeoutMs`). Aplicar o timeout dentro da transação com `SELECT set_config('lock_timeout', $1, true)`. Adquirir locks em ordem consistente reduz o risco de deadlock. Ainda podemos receber `40P01` por outras dependências.
 
 ### Matriz de decisão
 
-| Estratégia | Protege a regra do plantão? | O que observar |
-| :--- | :--- | :--- |
-| `READ COMMITTED` sem lock explícito | Não | Os dois commits podem passar sem erro |
-| `REPEATABLE READ` | Não | A leitura permanece estável, mas as escritas são disjuntas |
-| `SERIALIZABLE` | Sim, com as transações relevantes seguindo a estratégia | Aborts `40001`, tentativas por pedido e backoff |
-| `FOR UPDATE` nos profissionais | Sim, para essas saídas sobre o conjunto existente | Espera, quantidade de linhas travadas e timeout `55P03` |
-| `FOR UPDATE` no turno | Sim, seguindo o protocolo acima | Uma fila por turno, inclusive para operações que poderiam avançar juntas |
+| Estratégia                          | Protege a regra do plantão?                             | O que observar                                                           |
+| :---------------------------------- | :------------------------------------------------------ | :----------------------------------------------------------------------- |
+| `READ COMMITTED` sem lock explícito | Não                                                     | Os dois commits podem passar sem erro                                    |
+| `REPEATABLE READ`                   | Não                                                     | A leitura permanece estável, mas as escritas são disjuntas               |
+| `SERIALIZABLE`                      | Sim, com as transações relevantes seguindo a estratégia | Aborts `40001`, tentativas por pedido e backoff                          |
+| `FOR UPDATE` nos profissionais      | Sim, para essas saídas sobre o conjunto existente       | Espera, quantidade de linhas travadas e timeout `55P03`                  |
+| `FOR UPDATE` no turno               | Sim, seguindo o protocolo acima                         | Uma fila por turno, inclusive para operações que poderiam avançar juntas |
 
-Travar os registros encontrados não reserva um espaço para registros que ainda não existem. E inserir mais um médico ativo, por si só, não viola o mínimo de um. O problema dos *phantoms* fica mais evidente se a regra mudar para *"no máximo 10 médicos por turno"*. Com 9 ativos, dois cadastros concorrentes podem enxergar a mesma vaga. O lock no turno funciona se os dois cadastros travarem o turno **antes** de contar.
+Travar os registros encontrados não reserva um espaço para registros que ainda não existem. E inserir mais um médico ativo, por si só, não viola o mínimo de um. O problema dos _phantoms_ fica mais evidente se a regra mudar para _"no máximo 10 médicos por turno"_. Com 9 ativos, dois cadastros concorrentes podem enxergar a mesma vaga. O lock no turno funciona se os dois cadastros travarem o turno **antes** de contar.
 
 A demonstração e o benchmark usam os mesmos métodos para [sair por nível de isolamento](../00-concurrency-and-locks/03-isolation-and-write-skew/model/leave-by-isolation.js), [travar os médicos](../00-concurrency-and-locks/03-isolation-and-write-skew/model/lock-professionals.js) ou [travar o turno](../00-concurrency-and-locks/03-isolation-and-write-skew/model/lock-shift.js). O exemplo manual do artigo omite as colunas auxiliares e o índice do laboratório. Para comparar latências, use o schema criado pelo benchmark.
 
@@ -61,11 +61,11 @@ Na primeira execução, com pool frio e 30 pedidos, medimos **56 ms** no p95 do 
 
 Repetimos o teste no PostgreSQL 16.0 local (Docker, ARM64), Node.js 26.8.1, 30 médicos por turno e mínimo de 1. Abrimos as conexões antes de disparar os workers, alternamos a ordem das estratégias e descartamos uma rodada de aquecimento. Desligamos a coleta de locks durante a medição. Cada célula abaixo é o **p95 de 900 pedidos** (30 rodadas × 30 workers), incluindo recusas, falhas, retries e espera. Limite de 10 retries, backoff de 5 até 100 ms com jitter e `lock_timeout` de 3 s.
 
-| Cenário | Lock nos médicos | Lock no turno | SSI + retry |
-| :--- | ---: | ---: | ---: |
-| 1 turno, 0 ms | 18,52 ms | 25,94 ms | 102,95 ms |
-| 1 turno, 5 ms | 208,08 ms | 228,84 ms | 335,32 ms |
-| 3 turnos, 0 ms | 11,49 ms | 13,11 ms | 75,24 ms |
+| Cenário        | Lock nos médicos | Lock no turno | SSI + retry |
+| :------------- | ---------------: | ------------: | ----------: |
+| 1 turno, 0 ms  |         18,52 ms |      25,94 ms |   102,95 ms |
+| 1 turno, 5 ms  |        208,08 ms |     228,84 ms |   335,32 ms |
+| 3 turnos, 0 ms |         11,49 ms |      13,11 ms |    75,24 ms |
 
 Com 1 turno e 0 ms, cada estratégia confirmou 870 saídas e recusou 30 pela regra. O SSI fez em média 3,13 retries por pedido e sorteou 28,02 ms de backoff por pedido. Essa média não pode ser subtraída do p95 para calcular o tempo de banco.
 

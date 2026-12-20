@@ -15,7 +15,10 @@ export default {
       default: "serializable",
       options: [
         { value: "read_committed", label: "READ COMMITTED (Expõe Write Skew)" },
-        { value: "repeatable_read", label: "REPEATABLE READ (Expõe Write Skew)" },
+        {
+          value: "repeatable_read",
+          label: "REPEATABLE READ (Expõe Write Skew)",
+        },
         { value: "lock_shift", label: "READ COMMITTED + FOR UPDATE (Turno)" },
         { value: "serializable", label: "SERIALIZABLE (SSI + Retry 40001)" },
         {
@@ -75,12 +78,21 @@ export default {
   ],
 
   async run(params) {
-    const size = params.workers > 2 ? params.professionalsPerShift || params.workers : 2;
+    const size =
+      params.workers > 2 ? params.professionalsPerShift || params.workers : 2;
     if (size < params.workers) {
-      throw new RangeError("Cada worker precisa de um médico diferente no turno.");
+      throw new RangeError(
+        "Cada worker precisa de um médico diferente no turno.",
+      );
     }
-    if (!Number.isInteger(params.minOnDuty) || params.minOnDuty < 1 || params.minOnDuty > size) {
-      throw new RangeError("O mínimo precisa ficar entre 1 e o número de médicos do turno.");
+    if (
+      !Number.isInteger(params.minOnDuty) ||
+      params.minOnDuty < 1 ||
+      params.minOnDuty > size
+    ) {
+      throw new RangeError(
+        "O mínimo precisa ficar entre 1 e o número de médicos do turno.",
+      );
     }
     return withEnvironment(() => runScenario(params));
   },
@@ -137,8 +149,14 @@ async function runScenario(params) {
         },
         { label: "P99", value: `${result.latencyP99Ms} ms` },
         { label: "Operações/s", value: result.throughput.toFixed(1) },
-        { label: "Saídas / Recusas", value: `${result.removedCount} / ${result.refusedCount}` },
-        { label: "Backoff sorteado (soma)", value: `${result.totalDelayMs} ms` },
+        {
+          label: "Saídas / Recusas",
+          value: `${result.removedCount} / ${result.refusedCount}`,
+        },
+        {
+          label: "Backoff sorteado (soma)",
+          value: `${result.totalDelayMs} ms`,
+        },
         { label: "Total Retries (40001)", value: String(result.totalRetries) },
         {
           label: "Ativos ao Final",
@@ -167,7 +185,11 @@ async function runScenario(params) {
 
   return {
     verdict: {
-      status: result.hasAnomaly ? "anomaly" : result.failedCount ? "error" : "ok",
+      status: result.hasAnomaly
+        ? "anomaly"
+        : result.failedCount
+          ? "error"
+          : "ok",
       headline,
       detail,
     },

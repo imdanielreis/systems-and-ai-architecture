@@ -14,10 +14,19 @@ export default {
       type: "select",
       default: "insert_same_pk",
       options: [
-        { value: "insert_same_pk", label: "INSERT na mesma chave primária (Bloqueio + ShareLock)" },
-        { value: "update_same_row", label: "UPDATE na mesma linha existente (Bloqueio de Tupla/XID)" },
-        { value: "insert_different_pk", label: "INSERT em chaves diferentes (Sem contenção)" }
-      ]
+        {
+          value: "insert_same_pk",
+          label: "INSERT na mesma chave primária (Bloqueio + ShareLock)",
+        },
+        {
+          value: "update_same_row",
+          label: "UPDATE na mesma linha existente (Bloqueio de Tupla/XID)",
+        },
+        {
+          value: "insert_different_pk",
+          label: "INSERT em chaves diferentes (Sem contenção)",
+        },
+      ],
     },
     {
       name: "targetAccountId",
@@ -25,7 +34,7 @@ export default {
       type: "number",
       default: 3,
       min: 1,
-      max: 1000
+      max: 1000,
     },
     {
       name: "decision",
@@ -34,8 +43,8 @@ export default {
       default: "commit",
       options: [
         { value: "commit", label: "COMMIT" },
-        { value: "rollback", label: "ROLLBACK" }
-      ]
+        { value: "rollback", label: "ROLLBACK" },
+      ],
     },
     {
       name: "thinkTimeMs",
@@ -43,7 +52,7 @@ export default {
       type: "number",
       default: 1200,
       min: 0,
-      max: 10000
+      max: 10000,
     },
     {
       name: "lockTimeoutMs",
@@ -51,8 +60,8 @@ export default {
       type: "number",
       default: 700,
       min: 100,
-      max: 10000
-    }
+      max: 10000,
+    },
   ],
 
   async run(params) {
@@ -65,16 +74,16 @@ export default {
       conn2Result,
       pgLocksSnapshot,
       timeline,
-      logs
+      logs,
     } = await postgresAccount.proveLockCompatibility({
       ...params,
       rollback: params.decision === "rollback",
-      silent: true
+      silent: true,
     });
 
     const waitingLocks = pgLocksSnapshot.filter((r) => r.granted === false);
     const waited = waitingLocks.some(
-      (row) => row.pid === conn2Pid && row.blocked_by.includes(conn1Pid)
+      (row) => row.pid === conn2Pid && row.blocked_by.includes(conn1Pid),
     );
 
     return {
@@ -83,17 +92,17 @@ export default {
         headline: waited
           ? "Na hora da captura, conn2 aguardava conn1"
           : "Nenhuma espera de conn2 por conn1 apareceu na captura",
-        detail: conn2Result.reason
+        detail: conn2Result.reason,
       },
       metrics: [
         { label: "PID conn1 / conn2", value: `${conn1Pid} / ${conn2Pid}` },
         { label: "Locks em Espera", value: String(waitingLocks.length) },
         { label: "Resultado de conn2", value: conn2Result.outcome },
-        { label: "Duração Total", value: `${durationMs} ms` }
+        { label: "Duração Total", value: `${durationMs} ms` },
       ],
       pgLocksSnapshot,
       timeline,
-      logs
+      logs,
     };
-  }
+  },
 };

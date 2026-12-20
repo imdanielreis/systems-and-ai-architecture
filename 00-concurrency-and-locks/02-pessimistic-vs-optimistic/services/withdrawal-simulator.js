@@ -21,7 +21,8 @@ export async function simulateConcurrentWithdrawals({
   }
 
   const ownsPool = !externalPool;
-  const activePool = externalPool || database.getPool(Math.max(20, workers + 2));
+  const activePool =
+    externalPool || database.getPool(Math.max(20, workers + 2));
 
   try {
     await activePool.query(
@@ -80,7 +81,9 @@ export async function simulateConcurrentWithdrawals({
       monitorPromise,
     ]);
 
-    const totalDurationMs = Math.max(...workerResults.map((worker) => worker.endMs));
+    const totalDurationMs = Math.max(
+      ...workerResults.map((worker) => worker.endMs),
+    );
 
     const { rows: finalRows } = await activePool.query(
       "SELECT balance, version FROM accounts WHERE id = $1",
@@ -92,14 +95,26 @@ export async function simulateConcurrentWithdrawals({
     const approvedCount = workerResults.filter((w) => w.success).length;
     const conflictCount = workerResults.filter((w) => w.conflict).length;
     const timeoutCount = workerResults.filter((w) => w.timeout).length;
-    const rejectedCount = workers - approvedCount - conflictCount - timeoutCount;
-    const totalRetries = workerResults.reduce((acc, w) => acc + (w.retries ?? 0), 0);
+
+    const rejectedCount =
+      workers - approvedCount - conflictCount - timeoutCount;
+
+    const totalRetries = workerResults.reduce(
+      (acc, w) => acc + (w.retries ?? 0),
+      0,
+    );
 
     const maxPossibleWithdrawals = Math.floor(initialBalance / withdrawAmount);
-    const expectedApproved = Math.min(workers - timeoutCount - conflictCount, maxPossibleWithdrawals);
+
+    const expectedApproved = Math.min(
+      workers - timeoutCount - conflictCount,
+      maxPossibleWithdrawals,
+    );
+
     const expectedBalance = Number(
       (initialBalance - expectedApproved * withdrawAmount).toFixed(2),
     );
+
     const expectedIfAllApprovedApplied = Number(
       (initialBalance - approvedCount * withdrawAmount).toFixed(2),
     );

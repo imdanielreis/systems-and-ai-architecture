@@ -40,12 +40,12 @@ Follow both connections in [insert-keys.js](./models/insert-keys.js). What happe
 
 Run `npm run dev` for the conflict on key 3. In the playground, keep the second session's timeout at 1,000 ms. In [insert-keys.js](./models/insert-keys.js), `set_config` with a third argument of `true` applies the configured timeout to the current transaction, just like `SET LOCAL`.
 
-| Scenario | Try this | Expected result |
-| --- | --- | --- |
-| `insert_same_pk` | Finish after 300 ms | A commit causes `23505`. A rollback lets the second insert succeed. |
-| `insert_same_pk` | Hold for 1,500 ms | Look for an ungranted `ShareLock` on the first transaction ID, then `55P03`. |
-| `insert_different_pk` | Insert distinct keys | Both inserts can proceed together. |
-| `update_same_row` | Commit after 300 ms | Both debits apply in sequence, taking the balance from 1,000 to 850. |
+| Scenario              | Try this             | Expected result                                                              |
+| --------------------- | -------------------- | ---------------------------------------------------------------------------- |
+| `insert_same_pk`      | Finish after 300 ms  | A commit causes `23505`. A rollback lets the second insert succeed.          |
+| `insert_same_pk`      | Hold for 1,500 ms    | Look for an ungranted `ShareLock` on the first transaction ID, then `55P03`. |
+| `insert_different_pk` | Insert distinct keys | Both inserts can proceed together.                                           |
+| `update_same_row`     | Commit after 300 ms  | Both debits apply in sequence, taking the balance from 1,000 to 850.         |
 
 ## Future experiments
 

@@ -13,7 +13,10 @@ async function snapshot(client, pids) {
      SELECT * FROM waiting WHERE cardinality(blocked_by) > 0 ORDER BY pid`,
     [pids],
   );
-  return rows.map((row) => ({ ...row, wait_ms: Math.round(Number(row.wait_ms)) }));
+  return rows.map((row) => ({
+    ...row,
+    wait_ms: Math.round(Number(row.wait_ms)),
+  }));
 }
 
 export function startMonitor(client, sessions, intervalMs, start) {
@@ -28,7 +31,9 @@ export function startMonitor(client, sessions, intervalMs, start) {
     while (!signal.aborted) {
       const rows = await snapshot(client, pids);
       peakWaitMs = Math.max(peakWaitMs, ...rows.map((row) => row.wait_ms));
-      const signature = JSON.stringify(rows.map(({ wait_ms, ...rest }) => rest));
+      const signature = JSON.stringify(
+        rows.map(({ wait_ms, ...rest }) => rest),
+      );
       if (signature !== previous) {
         previous = signature;
         snapshots.push({

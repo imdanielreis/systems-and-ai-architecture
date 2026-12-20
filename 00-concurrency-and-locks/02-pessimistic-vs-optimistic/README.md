@@ -18,7 +18,7 @@ Start with [no lock](./models/no-lock.js). What can happen between the read and 
 
 ## Strategies Compared
 
-- **No Lock (`none`):** Demonstrates the *Lost Update* race condition when multiple transactions read the same balance concurrently and overwrite each other.
+- **No Lock (`none`):** Demonstrates the _Lost Update_ race condition when multiple transactions read the same balance concurrently and overwrite each other.
 - **Pessimistic Locking (`pessimistic`):** Serializes access with `SELECT ... FOR UPDATE`, preventing anomalies at the cost of row-level blocking.
 - **Optimistic Locking (`optimistic`):** Uses a `version` column with compare-and-swap (`WHERE id = $2 AND version = $3`) and retries on conflict.
 - **Atomic Update (`atomic`):** Executes a single-statement conditional update (`UPDATE accounts SET balance = balance - $1, version = version + 1 WHERE id = $2 AND balance >= $1`).

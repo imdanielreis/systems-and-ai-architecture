@@ -4,7 +4,11 @@ import postgresAccount from "../models/postgres-account.js";
 const STRATEGIES = [
   { label: "Pessimista", fn: postgresAccount.runPessimisticDebit },
   { label: "Otimista", fn: postgresAccount.runOptimisticDebit },
-  { label: "Otimista com backoff", fn: postgresAccount.runOptimisticDebit, options: { backoff: true } },
+  {
+    label: "Otimista com backoff",
+    fn: postgresAccount.runOptimisticDebit,
+    options: { backoff: true },
+  },
   { label: "Atomic Update", fn: postgresAccount.runAtomicDebit },
 ];
 
@@ -112,12 +116,17 @@ export async function runScenario({
     latencies.reduce((sum, val) => sum + val, 0) / latencies.length;
   const throughputOpsSec = (succeeded / durationMs) * 1000;
 
-  const { rows } = await pool.query("SELECT id, balance, version FROM accounts");
-  const consistent = rows.length === accountCount && rows.every(({ id, balance, version }) =>
-    Number(balance) >= 0 &&
-    Number(balance) === initialBalance - debits[id] * amount &&
-    version === 1 + debits[id]
+  const { rows } = await pool.query(
+    "SELECT id, balance, version FROM accounts",
   );
+  const consistent =
+    rows.length === accountCount &&
+    rows.every(
+      ({ id, balance, version }) =>
+        Number(balance) >= 0 &&
+        Number(balance) === initialBalance - debits[id] * amount &&
+        version === 1 + debits[id],
+    );
 
   const metrics = {
     cenario: name,
@@ -165,7 +174,9 @@ export async function runBenchmarks(scenarios = DEFAULT_SCENARIOS) {
       throughput.push(row);
     }
 
-    console.log("\n================ RELATÓRIO FINAL (PERCENTIS) ================");
+    console.log(
+      "\n================ RELATÓRIO FINAL (PERCENTIS) ================",
+    );
     console.table(report);
     console.log("\nDébitos aprovados por segundo");
     console.table(throughput);

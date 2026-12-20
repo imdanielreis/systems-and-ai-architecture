@@ -14,7 +14,6 @@ export function runAllScenarios(options) {
 }
 
 async function runScenarios({ workers = 10, maxRetries = 10 } = {}) {
-
   const classicResults = [
     await postgresAccountModel.runWriteSkewScenario("read_committed"),
     await postgresAccountModel.runWriteSkewScenario("repeatable_read"),
@@ -54,7 +53,9 @@ async function runScenarios({ workers = 10, maxRetries = 10 } = {}) {
     }),
   ];
 
-  console.log(`\nResumo comparativo de latência (${workers} workers simultâneos):`);
+  console.log(
+    `\nResumo comparativo de latência (${workers} workers simultâneos):`,
+  );
   console.table(
     contentionResults.map((r) => ({
       cenario: r.sqlLevel,

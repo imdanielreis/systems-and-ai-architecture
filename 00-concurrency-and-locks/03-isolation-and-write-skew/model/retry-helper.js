@@ -2,7 +2,12 @@ import { sleep } from "./async-helpers.js";
 
 export async function runWithRetry(
   fn,
-  { maxRetries = 5, baseDelayMs = 5, maxDelayMs = 100, initialError = null } = {},
+  {
+    maxRetries = 5,
+    baseDelayMs = 5,
+    maxDelayMs = 100,
+    initialError = null,
+  } = {},
 ) {
   let retries = 0;
   let totalDelayMs = 0;
@@ -21,7 +26,7 @@ export async function runWithRetry(
       }
       lastError = error;
       retries += 1;
-      const cap = Math.min(maxDelayMs, baseDelayMs * 2 ** (attempt));
+      const cap = Math.min(maxDelayMs, baseDelayMs * 2 ** attempt);
       const delayMs = Math.floor(Math.random() * cap);
       totalDelayMs += delayMs;
       if (delayMs > 0) {

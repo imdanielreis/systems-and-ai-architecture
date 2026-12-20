@@ -38,12 +38,12 @@ Abra [insert-keys.js](./models/insert-keys.js) e acompanhe as duas conexões. O 
 
 Rode `npm run dev` para ver João e Maria disputando a caixa 3. No playground, mantenha o `lock_timeout` da Maria em 1.000 ms e varie o tempo do João. Em [insert-keys.js](./models/insert-keys.js), o terceiro argumento de `set_config` é `true`. É o equivalente ao `SET LOCAL` do artigo, com o tempo escolhido no playground.
 
-| Cenário | O que experimentar | O que observar |
-| --- | --- | --- |
-| `insert_same_pk` | João termina em 300 ms | Com `COMMIT`, Maria recebe `23505`. Com `ROLLBACK`, ela insere. |
-| `insert_same_pk` | João demora 1.500 ms | Maria recebe `55P03`. Na espera, procure o `ShareLock` com `granted = false` no XID do João. |
-| `insert_different_pk` | Maria usa a caixa ao lado | Os dois `INSERT` podem avançar juntos. |
-| `update_same_row` | João confirma em 300 ms | Os dois débitos passam em sequência. A conta começa com 1.000 e termina com 850. |
+| Cenário               | O que experimentar        | O que observar                                                                               |
+| --------------------- | ------------------------- | -------------------------------------------------------------------------------------------- |
+| `insert_same_pk`      | João termina em 300 ms    | Com `COMMIT`, Maria recebe `23505`. Com `ROLLBACK`, ela insere.                              |
+| `insert_same_pk`      | João demora 1.500 ms      | Maria recebe `55P03`. Na espera, procure o `ShareLock` com `granted = false` no XID do João. |
+| `insert_different_pk` | Maria usa a caixa ao lado | Os dois `INSERT` podem avançar juntos.                                                       |
+| `update_same_row`     | João confirma em 300 ms   | Os dois débitos passam em sequência. A conta começa com 1.000 e termina com 850.             |
 
 ## Próximos experimentos
 
