@@ -100,6 +100,26 @@ Prefira comparar cada estratégia consigo mesma, variando a ordem. No `UPDATE` c
 
 No teste de três contas, quaisquer dois pares compartilham pelo menos uma conta. Cinco operações confirmadas, cada uma com 100 ms segurando o par inteiro, já consomem pelo menos 500 ms nessa parte do fluxo. O 4A original levou 533 ms. Uma única consulta para obter os locks simplifica o protocolo, mas continua existindo fila.
 
+### Quem faz parte do ciclo no 5A?
+
+```mermaid
+flowchart LR
+  Karla -->|espera| Bruno
+  Bruno -->|espera| Alice
+  Alice -->|espera| Bruno
+  linkStyle 0 stroke:#58a6ff,stroke-width:2px
+  linkStyle 1,2 stroke:#f85149,stroke-width:2px
+```
+
+Seguindo as setas contínuas, dá pra sair do Bruno e voltar pra ele passando pela Alice. Nenhum caminho volta pra Karla. Ela sofreu o atraso sem participar do ciclo. A amostra dos 205 ms está no [log do 5A](../00-concurrency-and-locks/04-deadlock/docs/scenarios.log). O print do artigo veio de outra rodada, aos 209 ms.
+
+| Pergunta | [Plantão do ADR-002](./ADR-002-write-skew-and-isolation-levels.md) | Pix do 5A |
+| --- | --- | --- |
+| O que a seta representa? | Tracejada, do leitor pra quem alterou a linha | Contínua, da sessão em espera pra quem a bloqueia |
+| O que está em risco? | O mínimo de médicos no turno | O progresso dos dois Pix |
+| O que observamos? | Em `REPEATABLE READ` ambos saíram. Em `SERIALIZABLE` houve `40001` | O detector abortou uma das transferências com `40P01` |
+| Como tratamos? | Reavaliar a regra em uma transação serializável ou travar o conjunto certo | Adquirir locks em ordem comum e repetir a transação abortada dentro do limite |
+
 ## Alternativas e limites
 
 - **Só retry:** paga pela detecção e pelo trabalho repetido. **Só ordenação:** não recupera uma vítima de um ciclo envolvendo outros recursos.
