@@ -40,10 +40,7 @@ export async function simulateConcurrentWithdrawals({
         const startMs = nowMs();
         const opResult = await strategyFn(
           activePool,
-          accountId,
-          withdrawAmount,
-          thinkTimeMs,
-          { maxRetries, lockTimeoutMs, backoff },
+          { accountId, amount:withdrawAmount, thinkTimeMs, maxRetries, lockTimeoutMs, backoff },
         );
         const endMs = nowMs();
 

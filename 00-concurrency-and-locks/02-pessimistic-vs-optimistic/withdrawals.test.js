@@ -33,7 +33,7 @@ test("o timeout cancela o saque e fica restrito à transação", async (t) => {
     await holder.query("SELECT id FROM accounts WHERE id = 1 FOR UPDATE");
     const before = await pool.query("SHOW lock_timeout");
 
-    const debit = await account.runPessimisticDebit(pool, 1, 50, 0, { lockTimeoutMs: 50 });
+    const debit = await account.runPessimisticDebit(pool, {accountId:1,amount:50, lockTimeoutMs: 50 });
     assert.equal(debit.timeout, true);
     assert.equal(debit.success, false);
     assert.deepEqual((await pool.query("SHOW lock_timeout")).rows, before.rows);
@@ -58,7 +58,7 @@ test("a primeira tentativa não entra na conta dos retries", async () => {
       },
     };
 
-    const debit = await account.runOptimisticDebit(pool, 1, 50, 0, { maxRetries, backoff: true });
+    const debit = await account.runOptimisticDebit(pool, {accountId:1,amount:50, maxRetries, backoff: true });
     assert.equal(debit.conflict, true);
     assert.equal(debit.retries, maxRetries);
     assert.equal(updates, maxRetries + 1);

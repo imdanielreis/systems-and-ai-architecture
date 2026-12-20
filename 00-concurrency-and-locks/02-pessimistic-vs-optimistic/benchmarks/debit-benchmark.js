@@ -150,7 +150,7 @@ export async function runBenchmarks(scenarios = DEFAULT_SCENARIOS) {
           ...scenario,
           pool,
           name: `${scenario.name} - ${label}`,
-          strategyFn: (id, amt, think) => fn(pool, id, amt, think, options),
+          strategyFn: (id, amt, think) => fn(pool, {accountId:id, amount:amt, thinkTimeMs:think,...options}),
         });
         report.push(metrics);
         row[label] = metrics.opsPorSeg;
