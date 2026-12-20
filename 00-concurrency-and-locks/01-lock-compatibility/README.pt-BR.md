@@ -34,10 +34,19 @@ Abra [insert-keys.js](./models/insert-keys.js) e acompanhe as duas conexões. O 
 | **X** (_Exclusive_)         | `ExclusiveLock` (em `transactionid`)        | Cada transação de escrita trava seu próprio XID até o `COMMIT` ou `ROLLBACK`.                     |
 | **S** (_Shared_ / Fila)     | `ShareLock` (em `transactionid` ou `tuple`) | Solicitado quando uma transação aguarda outra liberar uma chave/tupla (`granted = false`).        |
 
-## Cenários Validados
+## Reproduzindo o artigo
 
-- [x] **Conflito de Chave Primária em `INSERT` Simultâneo (`proveConcurrentInsertLockConflict`)**
-  - **Evidência na `pg_locks`:** Ambas as conexões adquirem `RowExclusiveLock` (`granted: true`) na tabela `accounts` simultaneamente, enquanto a segunda conexão fica bloqueada aguardando `ShareLock` (`granted: false`) no `transactionid` da primeira até estourar o `lock_timeout`.
+Rode `npm run dev` para ver João e Maria disputando a caixa 3. No playground, mantenha o `lock_timeout` da Maria em 1.000 ms e varie o tempo do João. Em [insert-keys.js](./models/insert-keys.js), o terceiro argumento de `set_config` é `true`. É o equivalente ao `SET LOCAL` do artigo, com o tempo escolhido no playground.
+
+| Cenário | O que experimentar | O que observar |
+| --- | --- | --- |
+| `insert_same_pk` | João termina em 300 ms | Com `COMMIT`, Maria recebe `23505`. Com `ROLLBACK`, ela insere. |
+| `insert_same_pk` | João demora 1.500 ms | Maria recebe `55P03`. Na espera, procure o `ShareLock` com `granted = false` no XID do João. |
+| `insert_different_pk` | Maria usa a caixa ao lado | Os dois `INSERT` podem avançar juntos. |
+| `update_same_row` | João confirma em 300 ms | Os dois débitos passam em sequência. A conta começa com 1.000 e termina com 850. |
+
+## Próximos experimentos
+
 - [ ] **Compatibilidade de Leitura Compartilhada (`SELECT ... FOR SHARE`)** (`S + S`)
 - [ ] **Conflito Leitura Compartilhada vs. Escrita (`FOR SHARE` vs. `UPDATE`)** (`S vs X`)
 - [ ] **Leitura Não-Bloqueante via MVCC (`SELECT` comum vs. `UPDATE`)**

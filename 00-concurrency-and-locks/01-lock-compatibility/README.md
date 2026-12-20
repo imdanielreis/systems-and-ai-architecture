@@ -36,10 +36,19 @@ Follow both connections in [insert-keys.js](./models/insert-keys.js). What happe
 | **X** (_Exclusive_)           | `ExclusiveLock` (on `transactionid`)        | Each write transaction holds an exclusive lock on its own XID until `COMMIT` or `ROLLBACK`.                        |
 | **S** (_Shared_ / Wait Queue) | `ShareLock` (on `transactionid` or `tuple`) | Requested when a transaction waits for another transaction to release a conflicting key/tuple (`granted = false`). |
 
-## Validated Scenarios
+## Reproducing the article
 
-- [x] **Concurrent Primary Key Conflict on `INSERT` (`proveConcurrentInsertLockConflict`)**
-  - **`pg_locks` Evidence:** Both connections acquire `RowExclusiveLock` (`granted: true`) on `accounts` simultaneously, while the second connection blocks waiting for a `ShareLock` (`granted: false`) on the first transaction's `transactionid` until `lock_timeout` triggers.
+Run `npm run dev` for the conflict on key 3. In the playground, keep the second session's timeout at 1,000 ms. In [insert-keys.js](./models/insert-keys.js), `set_config` with a third argument of `true` applies the configured timeout to the current transaction, just like `SET LOCAL`.
+
+| Scenario | Try this | Expected result |
+| --- | --- | --- |
+| `insert_same_pk` | Finish after 300 ms | A commit causes `23505`. A rollback lets the second insert succeed. |
+| `insert_same_pk` | Hold for 1,500 ms | Look for an ungranted `ShareLock` on the first transaction ID, then `55P03`. |
+| `insert_different_pk` | Insert distinct keys | Both inserts can proceed together. |
+| `update_same_row` | Commit after 300 ms | Both debits apply in sequence, taking the balance from 1,000 to 850. |
+
+## Future experiments
+
 - [ ] **Shared Read Compatibility (`SELECT ... FOR SHARE`)** (`S + S`)
 - [ ] **Shared Read vs. Write Conflict (`FOR SHARE` vs. `UPDATE`)** (`S vs X`)
 - [ ] **Non-Blocking Reads via MVCC (plain `SELECT` vs. `UPDATE`)**
