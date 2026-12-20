@@ -72,6 +72,7 @@ async function proveLockCompatibility({
     const c1Start = nowMs();
     const decision = rollback ? "ROLLBACK" : "COMMIT";
     let pgLocksSnapshot;
+    let snapshotMs;
     let c1End;
 
     async function trackSecond(query) {
@@ -122,7 +123,7 @@ async function proveLockCompatibility({
           : Math.min(150, Math.floor(safeLockTimeoutMs * 0.5));
       await sleep(snapDelay);
 
-      const snapStart = nowMs();
+      snapshotMs = nowMs();
       const locks = await monitor.query(
         `SELECT
          pid,
@@ -142,7 +143,7 @@ async function proveLockCompatibility({
 
       timeline.push({
         label: "Monitor (pg_locks)",
-        startMs: snapStart,
+        startMs: snapshotMs,
         endMs: nowMs(),
         status: "neutral",
         badge: "SNAPSHOT",
@@ -200,6 +201,7 @@ async function proveLockCompatibility({
       durationMs: nowMs(),
       conn2Result,
       pgLocksSnapshot,
+      snapshotMs,
       timeline,
       logs,
     };

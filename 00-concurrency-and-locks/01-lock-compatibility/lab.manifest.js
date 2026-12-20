@@ -1,3 +1,4 @@
+import { snapshotGraph } from "../shared/wait-for-graph.js";
 import { resetEnvironment } from "./index.js";
 import postgresAccount from "./models/postgres-account.js";
 
@@ -71,6 +72,7 @@ export default {
       conn1Pid,
       conn2Pid,
       durationMs,
+      snapshotMs,
       conn2Result,
       pgLocksSnapshot,
       timeline,
@@ -101,6 +103,11 @@ export default {
         { label: "Duração Total", value: `${durationMs} ms` },
       ],
       pgLocksSnapshot,
+      waitGraph: snapshotGraph({
+        pids: [conn1Pid, conn2Pid],
+        pgLocksSnapshot,
+        snapshotMs,
+      }),
       timeline,
       logs,
     };
