@@ -86,6 +86,7 @@ test("a seta sai da sessão que espera e aponta para quem segura a chave", async
       pids: [first, second],
       snapshots: [sample],
     } = result.waitGraph;
+    assert.deepEqual(result.waitGraph.names, ["João", "Maria"]);
     assert.equal(sample.rows, result.pgLocksSnapshot);
     assert.deepEqual(sample.cycle, []);
     assert.deepEqual(

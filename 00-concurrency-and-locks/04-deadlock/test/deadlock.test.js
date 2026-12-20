@@ -1,3 +1,4 @@
+import lab from "../lab.manifest.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { withLab } from "../infra/database-postgres.js";
@@ -127,3 +128,22 @@ for (const [id, expected, retries] of [
     if (id === "5A") assert.ok(result.snapshotsWithCycle > 0);
   });
 }
+
+test("no 5A Karla espera fora do ciclo entre Bruno e Alice", async () => {
+  const { waitGraph } = await lab.run({
+    scenario: "5A",
+    thinkTimeMs: 100,
+    monitorIntervalMs: 50,
+  });
+  assert.equal(waitGraph.kind, "waits");
+  assert.deepEqual(waitGraph.names, ["Bruno", "Alice", "Karla"]);
+  const [bruno, alice, karla] = waitGraph.pids;
+  const sample = waitGraph.snapshots.find(
+    ({ rows, cycle }) => cycle.length && rows.some((row) => row.pid === karla),
+  );
+  assert.ok(sample);
+  assert.deepEqual(new Set(sample.cycle), new Set([bruno, alice]));
+  assert.ok(
+    sample.rows.find((row) => row.pid === karla).blocked_by.includes(bruno),
+  );
+});

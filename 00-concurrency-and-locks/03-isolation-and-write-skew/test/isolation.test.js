@@ -63,6 +63,7 @@ test("as execuções simultâneas têm tabelas independentes", async () => {
       pids: [first, second],
       snapshots: [sample],
     } = result.waitGraph;
+    assert.deepEqual(result.waitGraph.names, ["Ana", "Bruno"]);
     assert.equal(kind, "reads");
     assert.deepEqual(sample.cycle, [first, second, first]);
     assert.equal(sample.rows, result.pgLocksSnapshot);
@@ -88,6 +89,7 @@ for (const strategy of ["pessimistic_for_update", "lock_shift"]) {
       pids: [first, second],
       snapshots: [sample],
     } = result.waitGraph;
+    assert.deepEqual(result.waitGraph.names, ["Ana", "Bruno"]);
     assert.equal(kind, "waits");
     assert.deepEqual(sample.links, [{ pid: second, blocked_by: [first] }]);
     assert.deepEqual(sample.cycle, []);
