@@ -81,7 +81,7 @@ export async function runWriteSkewScenario(
           await secondWrite.promise;
           snapshotMs = elapsed();
           const snapshot = await monitor.query(
-            `SELECT pid, locktype, relation::regclass::text AS table_name, mode, granted, pg_blocking_pids(pid) AS blocked_by
+            `SELECT pid, locktype, transactionid::text AS transactionid, relation::regclass::text AS table_name, mode, granted, pg_blocking_pids(pid) AS blocked_by
              FROM pg_locks WHERE pid IN ($1, $2)
              AND locktype IN ('relation', 'transactionid', 'tuple', 'page')
              ORDER BY pid, locktype, mode`,

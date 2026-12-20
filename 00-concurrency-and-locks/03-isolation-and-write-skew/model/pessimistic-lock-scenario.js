@@ -137,7 +137,7 @@ export async function pessimisticProfessional({
              pid,
              locktype,
              relation::regclass::text AS table_name,
-             transactionid::text AS xid,
+             transactionid::text AS transactionid,
              mode,
              granted,
              pg_blocking_pids(pid) AS blocked_by

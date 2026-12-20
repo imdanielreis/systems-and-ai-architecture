@@ -201,7 +201,7 @@ export async function runContentionBenchmark({
         const participants = [...pids];
         const sampledAt = elapsed();
         const { rows } = await monitor.query(
-          `SELECT pid, locktype, relation::regclass::text AS table_name,
+          `SELECT pid, locktype, transactionid::text AS transactionid, relation::regclass::text AS table_name,
                   mode, granted, pg_blocking_pids(pid) AS blocked_by
            FROM pg_locks
            WHERE pid = ANY($1::int[])

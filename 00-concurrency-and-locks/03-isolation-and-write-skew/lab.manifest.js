@@ -127,7 +127,7 @@ async function runScenario(params) {
 
   let headline = `Invariante preservada (${result.activeCount} ativo(s), mínimo: ${result.minOnDuty})`;
   let detail = result.serializationError
-    ? `O PostgreSQL detectou dependência cruzada (SSI) e acionou retry para SQLSTATE ${result.serializationError.code}.`
+    ? `O PostgreSQL abortou uma transação (SQLSTATE ${result.serializationError.code}). A aplicação repetiu a transação e leu o plantão de novo.`
     : `A execução respeitou o mínimo de ${result.minOnDuty} médico(s) de plantão.`;
 
   if (result.hasAnomaly) {
