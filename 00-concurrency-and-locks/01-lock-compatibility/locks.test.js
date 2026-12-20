@@ -9,7 +9,7 @@ test("dois INSERTs para a mesma chave", async (t) => {
   const run = (options) =>
     account.proveLockCompatibility({
       holdTimeMs: 300,
-      lockTimeoutMs: 2000,
+      lockTimeoutMs: 1000,
       silent: true,
       ...options,
     });
@@ -34,7 +34,7 @@ test("dois INSERTs para a mesma chave", async (t) => {
   const released = await run({ rollback: true });
   assert.equal(released.conn2Result.outcome, "COMMIT");
 
-  const timeout = await run({ lockTimeoutMs: 100, holdTimeMs: 500 });
+  const timeout = await run({ holdTimeMs: 1500 });
   assert.equal(timeout.conn2Result.outcome, "LOCK TIMEOUT");
 });
 
@@ -44,7 +44,7 @@ test("chaves distintas avançam juntas e updates da mesma linha esperam", async 
     account.proveLockCompatibility({
       scenario,
       holdTimeMs: 300,
-      lockTimeoutMs: 2000,
+      lockTimeoutMs: 1000,
       silent: true,
     });
   const inserts = await run("insert_different_pk");
