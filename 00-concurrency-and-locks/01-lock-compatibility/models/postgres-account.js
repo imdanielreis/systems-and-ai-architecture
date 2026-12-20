@@ -1,3 +1,5 @@
+import { insertKeys } from "./insert-keys.js";
+import { updateRow } from "./update-row.js";
 import database from "../infra/database-postgres.js";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -68,44 +70,15 @@ async function proveLockCompatibility({
     );
 
     const c1Start = nowMs();
-    await conn1.query("BEGIN");
-    if (scenario === "update_same_row") {
-      await conn1.query(
-        "UPDATE accounts SET balance = balance - 100 WHERE id = $1",
-        [targetAccountId],
-      );
-      logs.push(
-        `[${nowMs()}ms] conn1 executou UPDATE na conta id=${targetAccountId} (aguardando COMMIT)`,
-      );
-    } else {
-      await conn1.query("INSERT INTO accounts (id, balance) VALUES ($1, $2)", [
-        targetAccountId,
-        1000.0,
-      ]);
-      logs.push(
-        `[${nowMs()}ms] conn1 executou INSERT na conta id=${targetAccountId} (aguardando COMMIT)`,
-      );
-    }
+    const decision = rollback ? "ROLLBACK" : "COMMIT";
+    let pgLocksSnapshot;
+    let c1End;
 
-    const c2Start = nowMs();
-    const conn2Task = (async () => {
+    async function trackSecond(query) {
+      const c2Start = nowMs();
       try {
-        await conn2.query("BEGIN");
-        await conn2.query("SELECT set_config('lock_timeout', $1, true)", [
-          `${safeLockTimeoutMs}ms`,
-        ]);
-        if (scenario === "update_same_row") {
-          await conn2.query(
-            "UPDATE accounts SET balance = balance - 50 WHERE id = $1",
-            [conn2TargetId],
-          );
-        } else {
-          await conn2.query(
-            "INSERT INTO accounts (id, balance) VALUES ($1, $2)",
-            [conn2TargetId, 1000.0],
-          );
-        }
-        await conn2.query("COMMIT");
+        await query;
+
         const c2End = nowMs();
         logs.push(
           `[${c2End}ms] conn2 comitada com sucesso no id=${conn2TargetId}.`,
@@ -137,20 +110,21 @@ async function proveLockCompatibility({
         });
         return { outcome, reason: error.message };
       }
-    })();
+    }
 
-    const snapDelay =
-      safeHoldTimeMs > 0
-        ? Math.min(
-            220,
-            Math.floor(Math.min(safeHoldTimeMs, safeLockTimeoutMs) * 0.5),
-          )
-        : Math.min(150, Math.floor(safeLockTimeoutMs * 0.5));
-    await sleep(snapDelay);
+    async function snapshot() {
+      const snapDelay =
+        safeHoldTimeMs > 0
+          ? Math.min(
+              220,
+              Math.floor(Math.min(safeHoldTimeMs, safeLockTimeoutMs) * 0.5),
+            )
+          : Math.min(150, Math.floor(safeLockTimeoutMs * 0.5));
+      await sleep(snapDelay);
 
-    const snapStart = nowMs();
-    const locks = await monitor.query(
-      `SELECT
+      const snapStart = nowMs();
+      const locks = await monitor.query(
+        `SELECT
          pid,
          locktype,
          transactionid,
@@ -162,33 +136,46 @@ async function proveLockCompatibility({
        WHERE pid IN ($1, $2)
          AND (relation = 'accounts'::regclass OR locktype IN ('transactionid', 'tuple'))
        ORDER BY pid, locktype, granted DESC;`,
-      [conn1Pid, conn2Pid],
-    );
-    const pgLocksSnapshot = locks.rows;
+        [conn1Pid, conn2Pid],
+      );
+      pgLocksSnapshot = locks.rows;
 
-    timeline.push({
-      label: "Monitor (pg_locks)",
-      startMs: snapStart,
-      endMs: nowMs(),
-      status: "neutral",
-      badge: "SNAPSHOT",
-      detail: `${pgLocksSnapshot.length} locks inspecionados`,
-    });
+      timeline.push({
+        label: "Monitor (pg_locks)",
+        startMs: snapStart,
+        endMs: nowMs(),
+        status: "neutral",
+        badge: "SNAPSHOT",
+        detail: `${pgLocksSnapshot.length} locks inspecionados`,
+      });
 
-    if (!silent) {
-      console.log(`conn1 PID: ${conn1Pid} | conn2 PID: ${conn2Pid}`);
-      console.table(pgLocksSnapshot);
+      if (!silent) {
+        console.log(`conn1 PID: ${conn1Pid} | conn2 PID: ${conn2Pid}`);
+        console.table(pgLocksSnapshot);
+      }
+
+      const remaining = safeHoldTimeMs - (nowMs() - c1Start);
+      if (remaining > 0) await sleep(remaining);
     }
 
-    const remaining = safeHoldTimeMs - (nowMs() - c1Start);
-    if (remaining > 0) await sleep(remaining);
+    const lab = {
+      conn1,
+      conn2,
+      snapshot,
+      trackSecond,
+      decision,
+      lockTimeoutMs: safeLockTimeoutMs,
+      firstFinished: () => {
+        c1End = nowMs();
+      },
+    };
+    const conn2Result =
+      scenario === "update_same_row"
+        ? await updateRow(lab, targetAccountId)
+        : await insertKeys(lab, targetAccountId, conn2TargetId);
 
-    const decision = rollback ? "ROLLBACK" : "COMMIT";
-    await conn1.query(decision);
-    const c1End = nowMs();
     logs.push(`[${c1End}ms] conn1: ${decision}`);
 
-    const conn2Result = await conn2Task;
     if (conn2Result.error) throw conn2Result.error;
     if (!silent) {
       console.log("conn1:", decision);
