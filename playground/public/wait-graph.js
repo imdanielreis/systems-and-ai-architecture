@@ -9,11 +9,29 @@ function shape(parent, tag, attrs, text) {
   return element;
 }
 
+export function graphLegend(kind) {
+  if (kind === "reads") {
+    return {
+      edge: "var(--read-edge)",
+      cycle: "var(--read-edge)",
+      dash: "7 5",
+      key: "Tracejada · leu a linha que o outro tentou alterar",
+      cycleKey: "Ciclo de leitura e escrita",
+    };
+  }
+  return {
+    edge: "var(--accent)",
+    cycle: "var(--danger)",
+    dash: "none",
+    key: "Contínua · espera por quem bloqueia",
+    cycleKey: "Ciclo de espera",
+  };
+}
+
 function drawGraph(svg, graph, rows, cycle, label) {
   const { pids, names, kind } = graph;
-  const reads = kind === "reads";
-  const colorFor = (hot) =>
-    reads ? "var(--read-edge)" : hot ? "var(--danger)" : "var(--accent)";
+  const style = graphLegend(kind);
+  const colorFor = (hot) => (hot ? style.cycle : style.edge);
   const order = [...pids];
   if (names && pids.length === 3) {
     const observer = pids.at(-1);
@@ -59,7 +77,7 @@ function drawGraph(svg, graph, rows, cycle, label) {
         y1: offset,
         x2: length,
         y2: offset,
-        "stroke-dasharray": reads ? "7 5" : "none",
+        "stroke-dasharray": style.dash,
         stroke: color,
         "stroke-width": 2,
       });
@@ -178,11 +196,10 @@ export function renderWaitGraph(graph, renderLocks) {
   card.querySelector("h3").textContent = reads
     ? "Quem leu o que o outro alterou?"
     : "Quem está esperando quem?";
-  const key = card.querySelector(".graph-key");
-  key.textContent = reads
-    ? "Tracejada · leu a linha que o outro tentou alterar"
-    : "Contínua · espera por quem bloqueia";
+  const style = graphLegend(graph.kind);
+  card.querySelector(".graph-key").textContent = style.key;
   const cycleKey = card.querySelector(".cycle-key");
+  cycleKey.textContent = style.cycleKey;
   cycleKey.hidden = true;
   select.replaceChildren();
   list.replaceChildren();
@@ -212,9 +229,7 @@ export function renderWaitGraph(graph, renderLocks) {
     } = snapshots[select.selectedIndex];
     renderLocks(rows);
     cycleKey.hidden = !cycle.length;
-    cycleKey.textContent = reads
-      ? "Ciclo de leitura e escrita"
-      : "Ciclo de espera";
+
     svg.replaceChildren();
     list.replaceChildren();
     const connected = links

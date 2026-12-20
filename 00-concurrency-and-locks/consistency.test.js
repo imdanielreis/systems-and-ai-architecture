@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { graphLegend } from "../playground/public/wait-graph.js";
 import locks from "./01-lock-compatibility/lab.manifest.js";
 import debit from "./02-pessimistic-vs-optimistic/lab.manifest.js";
 import { articleScenario } from "./02-pessimistic-vs-optimistic/index.js";
@@ -33,6 +34,8 @@ function checkLinks(path) {
         "..",
         url.slice(github.length).replace(/^(blob|tree)\/main\//, ""),
       );
+    } else if (url.startsWith("/blog/") && path.includes("src/content/blog/")) {
+      target = resolve(dirname(path), url.slice(6).replace(/\/$/, "") + ".md");
     } else if (!url.includes(":") && !url.startsWith("/")) {
       target = resolve(root, dirname(path), decodeURIComponent(url));
     } else continue;
@@ -103,7 +106,8 @@ function measured(id) {
 }
 
 test("os links locais dos READMEs e ADRs existem", () => {
-  for (const file of [...adrs, docs + "README.md", "README.md"]) checkLinks(file);
+  for (const file of [...adrs, docs + "README.md", "README.md"])
+    checkLinks(file);
   for (const lab of labs) {
     checkLinks(lab.id + "/README.pt-BR.md");
     if (lab !== pix) checkLinks(lab.id + "/README.md");
@@ -288,6 +292,64 @@ articleTest(
     for (const [id, , label] of variants) {
       const r = measured(id);
       assert.deepEqual(row(post, label), [String(r.deadlocks), ms(r.p95Ms)]);
+    }
+  },
+);
+
+test("a legenda reserva o vermelho para o ciclo de espera", () => {
+  const reads = graphLegend("reads");
+  const waits = graphLegend("waits");
+  assert.equal(waits.dash, "none");
+  assert.equal(waits.edge, "var(--accent)");
+  assert.equal(waits.cycle, "var(--danger)");
+  assert.match(waits.key, /Contínua/);
+  assert.match(waits.cycleKey, /espera/);
+  assert.match(reads.key, /Tracejada/);
+  assert.match(reads.cycleKey, /leitura e escrita/);
+  assert.notEqual(reads.dash, "none");
+  assert.equal(reads.edge, "var(--read-edge)");
+  assert.equal(reads.cycle, reads.edge);
+});
+
+test("as setas dos ADRs preservam o sentido e o tipo de dependência", () => {
+  function edges(file) {
+    return [...read(file).matchAll(/```mermaid\s+([\s\S]*?)```/g)].map(
+      ([, diagram]) =>
+        [...diagram.matchAll(/(\w+)\s+(-->|-\.->)\|[^|]+\|\s+(\w+)/g)]
+          .map(([, from, arrow, to]) => [from, arrow, to].join(" "))
+          .sort(),
+    );
+  }
+  assert.deepEqual(edges(adrs[0]), [["T3 --> T2", "T4 --> T3"]]);
+  assert.deepEqual(edges(adrs[1]), [
+    ["Ana -.-> Bruno", "Bruno -.-> Ana"],
+    ["Bruno --> Ana"],
+  ]);
+  assert.deepEqual(edges(adrs[2]), [
+    ["Alice --> Bruno", "Bruno --> Alice", "Karla --> Bruno"],
+  ]);
+});
+
+articleTest(
+  "os quatro artigos mostram os grafos com os participantes de cada caso",
+  () => {
+    for (const [slug, graph, labels] of [
+      [queuePost, "fila", ["Maria", "João"]],
+      [debitPost, "saques", ["T4", "T3", "T2"]],
+      [shiftPost, "leituras", ["Ana", "Bruno", "tracejadas"]],
+      [shiftPost, "turno", ["Bruno", "Ana", "contínua"]],
+      [pixPost, "deadlock", ["Karla", "Bruno", "Alice", "vermelho"]],
+    ]) {
+      const post = read(article(slug));
+      const image = "grafo-" + graph + ".png";
+      const match = [...post.matchAll(/!\[([^\]]+)\]\(([^)]+)\)/g)].find(
+        ([, , path]) => path.endsWith("/" + image),
+      );
+      assert.ok(match, image);
+      for (const label of labels)
+        assert.ok(match[1].includes(label), image + " · " + label);
+      const file = readFileSync(resolve(dirname(article(slug)), match[2]));
+      assert.equal(file.toString("hex", 0, 8), "89504e470d0a1a0a", image);
     }
   },
 );

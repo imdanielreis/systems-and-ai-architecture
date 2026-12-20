@@ -13,9 +13,9 @@ A [classe Database](./infra/database.js) abre conexões e cria pools. Cada labor
 
 ## Como conferir os artigos
 
-Na pasta `00-concurrency-and-locks`, rode `node --test consistency.test.js`. A suíte usa as dependências dos labs e confere os links locais, os cenários do playground e as tabelas dos ADRs contra as medições salvas. Pode rodar com o PostgreSQL desligado.
+Na pasta `00-concurrency-and-locks`, rode `node --test consistency.test.js`. A suíte usa as dependências dos labs e confere os links locais, os cenários do playground e as tabelas dos ADRs contra as medições salvas. Também compara o sentido das setas nos diagramas Mermaid e verifica a legenda do playground. Pode rodar com o PostgreSQL desligado.
 
-Tem uma cópia do blog na sua máquina? Aponte `BLOG_DIR` pra raiz dela. Sem essa variável, os quatro testes que leem os posts ficam marcados como ignorados.
+Tem uma cópia do blog na sua máquina? Aponte `BLOG_DIR` pra raiz dela. Sem essa variável, os testes que leem os posts ficam marcados como ignorados.
 
 ```bash
 BLOG_DIR=/caminho/para/imdanielreis.dev node --test consistency.test.js
