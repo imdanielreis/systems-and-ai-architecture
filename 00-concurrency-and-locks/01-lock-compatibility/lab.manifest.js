@@ -1,5 +1,5 @@
 import { snapshotGraph } from "../shared/wait-for-graph.js";
-import { resetEnvironment } from "./index.js";
+import { withEnvironment } from "./index.js";
 import postgresAccount from "./models/postgres-account.js";
 
 export default {
@@ -66,8 +66,6 @@ export default {
   ],
 
   async run(params) {
-    await resetEnvironment();
-
     const {
       conn1Pid,
       conn2Pid,
@@ -77,11 +75,13 @@ export default {
       pgLocksSnapshot,
       timeline,
       logs,
-    } = await postgresAccount.proveLockCompatibility({
-      ...params,
-      rollback: params.decision === "rollback",
-      silent: true,
-    });
+    } = await withEnvironment(() =>
+      postgresAccount.proveLockCompatibility({
+        ...params,
+        rollback: params.decision === "rollback",
+        silent: true,
+      }),
+    );
 
     const waitingLocks = pgLocksSnapshot.filter((r) => r.granted === false);
     const waited = waitingLocks.some(

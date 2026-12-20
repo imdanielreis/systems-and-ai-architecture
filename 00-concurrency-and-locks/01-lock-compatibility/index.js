@@ -3,18 +3,18 @@ import { fileURLToPath } from "node:url";
 import database from "./infra/database-postgres.js";
 import postgresAccount from "./models/postgres-account.js";
 
-export async function resetEnvironment() {
-  await database.dropTable();
-  await database.createTable();
-  await postgresAccount.createInitialAccounts();
+export function withEnvironment(run) {
+  return database.withSchema(async () => {
+    await postgresAccount.createInitialAccounts();
+    return run();
+  });
 }
 
 async function main() {
   const scenarios = [postgresAccount.proveConcurrentInsertLockConflict];
 
   for (const runScenario of scenarios) {
-    await resetEnvironment();
-    await runScenario();
+    await withEnvironment(runScenario);
   }
 }
 

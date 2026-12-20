@@ -1,5 +1,5 @@
 import { snapshotGraph } from "../shared/wait-for-graph.js";
-import { resetEnvironment } from "./index.js";
+import { withEnvironment } from "./index.js";
 import { simulateConcurrentWithdrawals } from "./services/withdrawal-simulator.js";
 
 function formatWorkerView(strategy, w) {
@@ -129,13 +129,10 @@ export default {
     },
   ],
 
-  async run(params, { pool }) {
-    await resetEnvironment();
-
-    const sim = await simulateConcurrentWithdrawals({
-      ...params,
-      pool,
-    });
+  async run(params) {
+    const sim = await withEnvironment(() =>
+      simulateConcurrentWithdrawals(params),
+    );
 
     const logs = [
       `Iniciando simulação: estratégia=${sim.strategy} | saldo=R$${sim.initialBalance} | saque=R$${sim.withdrawAmount} | workers=${sim.workers}`,

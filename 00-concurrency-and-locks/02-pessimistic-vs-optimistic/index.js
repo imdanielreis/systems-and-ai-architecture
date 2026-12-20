@@ -5,10 +5,11 @@ import postgresAccount from "./models/postgres-account.js";
 import { simulateConcurrentWithdrawals } from "./services/withdrawal-simulator.js";
 import { runBenchmarks } from "./benchmarks/debit-benchmark.js";
 
-export async function resetEnvironment() {
-  await database.dropTable();
-  await database.createTable();
-  await postgresAccount.createInitialAccounts();
+export function withEnvironment(run) {
+  return database.withSchema(async () => {
+    await postgresAccount.createInitialAccounts();
+    return run();
+  });
 }
 
 function getStrategyFromArgs() {
@@ -24,8 +25,6 @@ export const articleScenario = {
 };
 
 async function runCliSimulation(strategy, article) {
-  await resetEnvironment();
-
   const sim = await simulateConcurrentWithdrawals({
     strategy,
     ...(article ? articleScenario : {}),
@@ -61,16 +60,16 @@ async function main() {
       throw new Error("--rounds precisa ser um inteiro positivo");
     }
 
-    await resetEnvironment();
-    if (rounds > 1) {
-      console.log("Aquecimento");
-      await runBenchmarks();
-    }
-    for (let i = 1; i <= rounds; i++) {
-      console.log(`Rodada ${i} de ${rounds}`);
-      await runBenchmarks();
-    }
-    return;
+    return withEnvironment(async () => {
+      if (rounds > 1) {
+        console.log("Aquecimento");
+        await runBenchmarks();
+      }
+      for (let i = 1; i <= rounds; i++) {
+        console.log(`Rodada ${i} de ${rounds}`);
+        await runBenchmarks();
+      }
+    });
   }
 
   const article = process.argv.includes("--article");
@@ -80,7 +79,7 @@ async function main() {
     : ["pessimistic", "optimistic"];
 
   for (const strategy of requestedStrategy ? [requestedStrategy] : strategies) {
-    await runCliSimulation(strategy, article);
+    await withEnvironment(() => runCliSimulation(strategy, article));
   }
 }
 
