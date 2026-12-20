@@ -49,9 +49,17 @@ Agora compare [lock nos médicos](./model/lock-professionals.js) com [lock no tu
    npm run dev
    ```
 
-## Testes e benchmark
+## Reproduzindo o artigo
 
-Na pasta do lab, execute `npm test` e `npm run benchmark -- 30 30 30 0 1 1`. Os argumentos são rodadas, workers, médicos por turno, tempo simulado em ms, turnos e pool aquecido (1 ou 0). Cada worker tenta tirar um médico diferente. Para variar a contenção, mantenha 30 médicos e teste 2, 10 e 30 workers.
+Na pasta do lab, compare o mesmo plantão com 0 e 5 ms de pausa após a leitura.
+
+```bash
+npm test
+npm run benchmark -- 30 30 30 0 1 1
+npm run benchmark -- 30 30 30 5 1 1
+```
+
+Os argumentos são rodadas, workers, médicos por turno, tempo simulado em ms, turnos e pool aquecido (1 ou 0). Cada worker tenta tirar um médico diferente. Para variar a contenção, mantenha 30 médicos e teste 2, 10 e 30 workers.
 
 O gráfico no terminal compara o p95. O JSON inclui os percentis de todos os pedidos, vazão durante as rajadas, recusas, falhas, retries e backoff sorteado. O processo sai com código 1 em caso de falha técnica ou anomalia. Confira as [medições locais](docs/benchmark.json) e o ADR abaixo. No playground, 2 workers acionam a demonstração com espera para observar os locks. Use o benchmark para comparar tempos.
 

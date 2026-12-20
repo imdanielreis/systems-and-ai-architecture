@@ -40,11 +40,13 @@ A pergunta que orientou esta decisão foi: **se o `SERIALIZABLE` deixa os dois a
 
 Travar os registros encontrados não reserva um espaço para registros que ainda não existem. E inserir mais um médico ativo, por si só, não viola o mínimo de um. O problema dos *phantoms* fica mais evidente se a regra mudar para *"no máximo 10 médicos por turno"*. Com 9 ativos, dois cadastros concorrentes podem enxergar a mesma vaga. O lock no turno funciona se os dois cadastros travarem o turno **antes** de contar.
 
+A demonstração e o benchmark usam os mesmos métodos para [sair por nível de isolamento](../00-concurrency-and-locks/03-isolation-and-write-skew/model/leave-by-isolation.js), [travar os médicos](../00-concurrency-and-locks/03-isolation-and-write-skew/model/lock-professionals.js) ou [travar o turno](../00-concurrency-and-locks/03-isolation-and-write-skew/model/lock-shift.js). O exemplo manual do artigo omite as colunas auxiliares e o índice do laboratório. Para comparar latências, use o schema criado pelo benchmark.
+
 ### O que precisa continuar valendo
 
 - Começar com pelo menos `minOnDuty` médicos e conferir o mínimo **em cada turno** no final. Somar tudo pode esconder um turno vazio.
 - Separar saída confirmada, recusa pela regra, timeout, retries esgotados e outros erros. O mínimo pode ser preservado mesmo quando um pedido falha.
-- O helper do lab repete só `40001`. Com `maxRetries = 0`, a primeira falha encerra o pedido. A demonstração com duas conexões força uma ordem específica e trata o conflito esperado no segundo commit. No benchmark, o retry envolve a tentativa completa.
+- O helper do lab repete só `40001`. Com `maxRetries = 0`, a primeira falha encerra o pedido. A demonstração com duas conexões força uma ordem específica e normalmente observa o conflito no segundo commit. O retry refaz a leitura e a decisão na conexão que recebeu o erro. No benchmark, o retry envolve a tentativa completa.
 - Inspecionar `pg_locks` pelos PIDs dos workers, incluindo `tuple`, `page`, `relation` e `transactionid`. O plano de execução influencia a granularidade do `SIReadLock`. Uma amostra pode perder um lock de curta duração.
 
 ## O que medimos
@@ -83,8 +85,8 @@ Com o PostgreSQL do projeto disponível, execute:
 cd 00-concurrency-and-locks/03-isolation-and-write-skew
 npm test
 npm run dev
-npm run benchmark -- 30 30 30 0
-npm run benchmark -- 30 30 30 5
+npm run benchmark -- 30 30 30 0 1 1
+npm run benchmark -- 30 30 30 5 1 1
 npm run benchmark -- 30 30 30 0 3
 ```
 

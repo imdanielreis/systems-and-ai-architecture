@@ -47,9 +47,17 @@ Follow one doctor from `BEGIN` to `COMMIT` or `ROLLBACK` in [leave-by-isolation.
    npm run dev
    ```
 
-## Tests and benchmark
+## Reproducing the article
 
-Run `npm test` and `npm run benchmark -- 30 30 30 0 1 1` here. Arguments are rounds, workers, doctors per shift, simulated delay in ms, shifts and warm pool (1 or 0). Each worker targets a distinct doctor. Keep 30 doctors fixed and vary workers from 2 to 30.
+In this directory, compare the same shift with a delay of 0 and 5 ms after reading the roster.
+
+```bash
+npm test
+npm run benchmark -- 30 30 30 0 1 1
+npm run benchmark -- 30 30 30 5 1 1
+```
+
+Arguments are rounds, workers, doctors per shift, simulated delay in ms, shifts and warm pool (1 or 0). Each worker targets a distinct doctor. Keep 30 doctors fixed and vary workers from 2 to 30.
 
 The terminal chart compares p95. JSON includes all-request percentiles, burst throughput, refusals, failures, retries and scheduled backoff. Technical failures or anomalies set exit code 1. See [local measurements](docs/benchmark.json) and the ADR below. The two-worker playground demo deliberately waits to inspect locks. Use the benchmark for timing.
 
