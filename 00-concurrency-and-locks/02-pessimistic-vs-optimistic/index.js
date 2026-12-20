@@ -16,15 +16,19 @@ function getStrategyFromArgs() {
   return arg ? arg.split("=")[1] : null;
 }
 
+export const articleScenario = {
+  initialBalance: 1000,
+  withdrawAmount: 50,
+  workers: 50,
+  thinkTimeMs: 50,
+};
+
 async function runCliSimulation(strategy, article) {
   await resetEnvironment();
 
   const sim = await simulateConcurrentWithdrawals({
     strategy,
-    initialBalance: 1000,
-    withdrawAmount: article ? 50 : 100,
-    workers: article ? 50 : 15,
-    thinkTimeMs: 50,
+    ...(article ? articleScenario : {}),
   });
 
   console.log(`\n=== Simulação CLI (${sim.strategy}) ===`);

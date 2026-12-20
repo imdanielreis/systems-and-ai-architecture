@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createTestSchema } from "../test-schema.js";
+import { articleScenario } from "./index.js";
 import account from "./models/postgres-account.js";
 import { runBenchmarks } from "./benchmarks/debit-benchmark.js";
 import database from "./infra/database-postgres.js";
@@ -101,5 +102,26 @@ test("o benchmark confere os saldos e versões de cada estratégia", async (t) =
   for (const row of report) {
     assert.equal(row.sucessos, 6);
     assert.equal(row.saldoIntegro, true);
+  }
+});
+
+test("os 50 pedidos do artigo preservam saldo e versão com proteção", async (t) => {
+  await createTestSchema(t, database);
+  assert.deepEqual(articleScenario, {
+    initialBalance: 1000,
+    withdrawAmount: 50,
+    workers: 50,
+    thinkTimeMs: 50,
+  });
+  for (const strategy of ["pessimistic", "optimistic", "atomic"]) {
+    const result = await simulateConcurrentWithdrawals({
+      ...articleScenario,
+      strategy,
+    });
+    assert.equal(result.timeoutCount + result.conflictCount, 0, strategy);
+    assert.equal(result.approvedCount, 20, strategy);
+    assert.equal(result.rejectedCount, 30, strategy);
+    assert.equal(result.actualBalance, 0, strategy);
+    assert.equal(result.finalVersion, 21, strategy);
   }
 });
