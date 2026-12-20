@@ -1,3 +1,4 @@
+import { snapshotGraph } from "../shared/wait-for-graph.js";
 import { withEnvironment } from "./index.js";
 import postgresAccount from "./model/postgres-account.js";
 
@@ -200,6 +201,11 @@ async function runScenario(params) {
       { label: "Timeouts", value: String(result.timeoutCount ?? 0) },
     ],
     pgLocksSnapshot: result.pgLocksSnapshot,
+    waitGraph:
+      result.access ||
+      ["pessimistic_for_update", "lock_shift"].includes(params.strategy)
+        ? snapshotGraph(result)
+        : undefined,
     timeline: result.timeline,
     logs: result.logs,
   };

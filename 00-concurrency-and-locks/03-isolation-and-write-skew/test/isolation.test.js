@@ -57,6 +57,17 @@ test("as execuções simultâneas têm tabelas independentes", async () => {
     ["anomaly", "anomaly", "ok"],
   );
 
+  for (const result of results) {
+    const {
+      kind,
+      pids: [first, second],
+      snapshots: [sample],
+    } = result.waitGraph;
+    assert.equal(kind, "reads");
+    assert.deepEqual(sample.cycle, [first, second, first]);
+    assert.equal(sample.rows, result.pgLocksSnapshot);
+    assert.ok(sample.rows.every((row) => row.granted));
+  }
   assert.match(results[2].timeline.at(-1).detail, /refused_after_retry/);
 });
 
@@ -72,6 +83,14 @@ for (const strategy of ["pessimistic_for_update", "lock_shift"]) {
 
     assert.equal(result.verdict.status, "ok");
     assert.equal(result.timeline.at(-1).badge, "RECUSADO");
+    const {
+      kind,
+      pids: [first, second],
+      snapshots: [sample],
+    } = result.waitGraph;
+    assert.equal(kind, "waits");
+    assert.deepEqual(sample.links, [{ pid: second, blocked_by: [first] }]);
+    assert.deepEqual(sample.cycle, []);
 
     const timeout = await run(strategy, {
       lockTimeoutMs: 100,
@@ -110,4 +129,23 @@ test("o mínimo é verificado por turno, inclusive com mais médicos que workers
       assert.equal(result.hasAnomaly, false);
     }
   });
+});
+
+test("sem saída permitida, a leitura dos dois médicos não cria ciclo", async () => {
+  const result = await run("read_committed", { minOnDuty: 2 });
+  const [sample] = result.waitGraph.snapshots;
+  assert.deepEqual(sample.cycle, []);
+  assert.ok(sample.links.every((link) => link.blocked_by.length === 0));
+});
+
+test("o benchmark com lock no turno mostra bloqueios da mesma amostra", async () => {
+  const result = await run("lock_shift", { workers: 4, thinkTimeMs: 60 });
+  const {
+    kind,
+    snapshots: [sample],
+  } = result.waitGraph;
+  assert.equal(kind, "waits");
+  assert.equal(sample.rows, result.pgLocksSnapshot);
+  assert.ok(sample.links.some((link) => link.blocked_by.length));
+  assert.deepEqual(sample.cycle, []);
 });

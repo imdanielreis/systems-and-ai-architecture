@@ -47,6 +47,8 @@ export async function runWriteSkewScenario(
   const secondWrite = createSignal();
   const firstFinished = createSignal();
   let locks = [];
+  let snapshotMs;
+  const access = [{ read: [] }, { read: [] }];
 
   async function runDoctor(client, doctorId) {
     const startMs = elapsed();
@@ -56,6 +58,7 @@ export async function runWriteSkewScenario(
         ...request,
         doctorId,
         async afterRead(rows) {
+          access[doctorId - 1].read = rows.map((row) => row.id);
           log(
             `${label} leu ${rows.length} ativo(s): ${rows.map((row) => row.name).join(", ")}`,
           );
@@ -68,6 +71,7 @@ export async function runWriteSkewScenario(
           }
         },
         async beforeCommit() {
+          access[doctorId - 1].written = doctorId;
           if (client === conn2) {
             secondWrite.resolve();
             await firstFinished.promise;
@@ -75,6 +79,7 @@ export async function runWriteSkewScenario(
           }
           firstWrite.resolve();
           await secondWrite.promise;
+          snapshotMs = elapsed();
           const snapshot = await monitor.query(
             `SELECT pid, locktype, relation::regclass::text AS table_name, mode, granted, pg_blocking_pids(pid) AS blocked_by
              FROM pg_locks WHERE pid IN ($1, $2)
@@ -194,6 +199,9 @@ export async function runWriteSkewScenario(
       serializationError,
       totalDurationMs: elapsed(),
       locks,
+      pids: [conn1.processID, conn2.processID],
+      access,
+      snapshotMs,
       pgLocksSnapshot: locks,
       timeline,
       logs,

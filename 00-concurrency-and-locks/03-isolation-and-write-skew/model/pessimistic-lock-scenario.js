@@ -30,6 +30,7 @@ export async function pessimisticProfessional({
   let removedByConn1 = false;
   let removedByConn2 = false;
   let locks = [];
+  let snapshotMs;
 
   const log = (message) => {
     logs.push(message);
@@ -130,6 +131,7 @@ export async function pessimisticProfessional({
 
         await sleep(100);
 
+        snapshotMs = elapsed();
         const result = await monitor.query(
           `SELECT
              pid,
@@ -177,6 +179,8 @@ export async function pessimisticProfessional({
       hasSIReadLock: false,
       serializationError: null,
       locks,
+      pids: [pid1, pid2],
+      snapshotMs,
       pgLocksSnapshot: locks,
       timeline,
       logs,

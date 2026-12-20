@@ -94,6 +94,8 @@ export async function runContentionBenchmark({
   };
 
   let locks = [];
+  let snapshotMs;
+  let sampledPids = [];
   let hasSIReadLock = false;
 
   try {
@@ -196,6 +198,8 @@ export async function runContentionBenchmark({
       while (observe && !done) {
         await sleep(5);
         if (done || !pids.size) continue;
+        const participants = [...pids];
+        const sampledAt = elapsed();
         const { rows } = await monitor.query(
           `SELECT pid, locktype, relation::regclass::text AS table_name,
                   mode, granted, pg_blocking_pids(pid) AS blocked_by
@@ -203,7 +207,7 @@ export async function runContentionBenchmark({
            WHERE pid = ANY($1::int[])
              AND locktype IN ('relation', 'transactionid', 'tuple', 'page')
            ORDER BY granted, pid, locktype, mode`,
-          [[...pids]],
+          [participants],
         );
         const observed = rows.some((lock) => lock.mode === "SIReadLock");
         if (
@@ -211,6 +215,8 @@ export async function runContentionBenchmark({
           (observed === hasSIReadLock && rows.length > locks.length)
         ) {
           locks = rows;
+          sampledPids = participants;
+          snapshotMs = sampledAt;
         }
         hasSIReadLock ||= observed;
       }
@@ -319,6 +325,8 @@ export async function runContentionBenchmark({
           ? { code: "40001", message: `${totalRetries} retry(s) por SSI` }
           : null,
       locks,
+      pids: sampledPids,
+      snapshotMs,
       pgLocksSnapshot: locks,
       timeline,
       logs,
