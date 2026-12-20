@@ -9,9 +9,29 @@ function shape(parent, tag, attrs, text) {
   return element;
 }
 
-function drawGraph(svg, pids, rows, cycle, label) {
+function drawGraph(svg, graph, rows, cycle, label) {
+  const { pids, names, kind } = graph;
+  const reads = kind === "reads";
+  const colorFor = (hot) =>
+    reads ? "var(--read-edge)" : hot ? "var(--danger)" : "var(--accent)";
+  const order = [...pids];
+  if (names && pids.length === 3) {
+    const observer = pids.at(-1);
+    const blocker =
+      rows.find((row) => row.pid === observer)?.blocked_by[0] ?? pids[0];
+    order.splice(
+      0,
+      3,
+      observer,
+      blocker,
+      pids.find((pid) => pid !== observer && pid !== blocker),
+    );
+  }
+  if (names) svg.setAttribute("viewBox", "0 0 520 108");
   const positions = new Map(
-    pids.map((pid, i) => {
+    order.map((pid, i) => {
+      if (names)
+        return [pid, [order.length === 2 ? 93 + 334 * i : 72 + 188 * i, 54]];
       const angle = (2 * Math.PI * i) / pids.length - Math.PI / 2;
       return [pid, [260 + 187 * Math.cos(angle), 160 + 121 * Math.sin(angle)]];
     }),
@@ -20,27 +40,69 @@ function drawGraph(svg, pids, rows, cycle, label) {
     for (const other of blocked_by) {
       if (!positions.has(pid) || !positions.has(other)) continue;
       const hot = cycle.some((id, i) => id === pid && cycle[i + 1] === other);
-      const color = hot ? "var(--danger)" : "var(--accent)";
+      const color = colorFor(hot);
       const [x, y] = positions.get(pid);
       const [u, v] = positions.get(other);
       const angle = (Math.atan2(v - y, u - x) * 180) / Math.PI;
-      const length = Math.hypot(v - y, u - x) - 25;
+      const radius = names ? 63 : 23;
+      const length = Math.hypot(v - y, u - x) - radius - 3;
+      const offset = rows.some(
+        (row) => row.pid === other && row.blocked_by.includes(pid),
+      )
+        ? 8
+        : 0;
       const g = shape(svg, "g", {
         transform: `translate(${x} ${y}) rotate(${angle})`,
       });
       shape(g, "line", {
-        x1: 23,
-        y1: 5,
+        x1: radius,
+        y1: offset,
         x2: length,
-        y2: 5,
+        y2: offset,
+        "stroke-dasharray": reads ? "7 5" : "none",
         stroke: color,
         "stroke-width": 2,
       });
-      shape(g, "path", { d: `M ${length} 5 l -10 -5 v 10 Z`, fill: color });
+      shape(g, "path", {
+        d: `M ${length} ${offset} l -10 -5 v 10 Z`,
+        fill: color,
+      });
     }
   }
   for (const [pid, [cx, cy]] of positions) {
-    const color = cycle.includes(pid) ? "var(--danger)" : "var(--accent)";
+    const color = colorFor(cycle.includes(pid));
+    if (names) {
+      shape(svg, "rect", {
+        x: cx - 63,
+        y: cy - 30,
+        width: 126,
+        height: 60,
+        rx: 12,
+        fill: "var(--surface-2)",
+        stroke: color,
+        "stroke-width": 1.5,
+      });
+      const center = { x: cx, "text-anchor": "middle" };
+      shape(
+        svg,
+        "text",
+        {
+          ...center,
+          y: cy - 3,
+          fill: "var(--text)",
+          "font-weight": 600,
+          "font-size": 15,
+        },
+        label(pid),
+      );
+      shape(
+        svg,
+        "text",
+        { ...center, y: cy + 16, fill: "var(--text-muted)", "font-size": 12 },
+        `PID ${pid}`,
+      );
+      continue;
+    }
     shape(svg, "circle", {
       cx,
       cy,
@@ -108,13 +170,20 @@ export function renderWaitGraph(graph, renderLocks) {
   );
   const summary = card.querySelector("p");
   const list = card.querySelector(".graph-list");
-  const label = (pid) => `T${pids.indexOf(pid) + 1}`;
+  const label = (pid) => {
+    const i = pids.indexOf(pid);
+    return graph.names ? `T${i + 1} · ${graph.names[i]}` : `T${i + 1}`;
+  };
+  card.dataset.kind = reads ? "reads" : "waits";
   card.querySelector("h3").textContent = reads
     ? "Quem leu o que o outro alterou?"
     : "Quem está esperando quem?";
-  card.querySelector(".card-sub").textContent = reads
-    ? "A seta vai de quem leu a linha para quem tentou alterá-la antes do commit. O ciclo em vermelho mostra dependências de leitura, sem indicar espera por lock."
-    : "A seta aponta para quem bloqueia. Em vermelho, um ciclo observado.";
+  const key = card.querySelector(".graph-key");
+  key.textContent = reads
+    ? "Tracejada · leu a linha que o outro tentou alterar"
+    : "Contínua · espera por quem bloqueia";
+  const cycleKey = card.querySelector(".cycle-key");
+  cycleKey.hidden = true;
   select.replaceChildren();
   list.replaceChildren();
   svg.replaceChildren();
@@ -142,6 +211,10 @@ export function renderWaitGraph(graph, renderLocks) {
       elapsedMs,
     } = snapshots[select.selectedIndex];
     renderLocks(rows);
+    cycleKey.hidden = !cycle.length;
+    cycleKey.textContent = reads
+      ? "Ciclo de leitura e escrita"
+      : "Ciclo de espera";
     svg.replaceChildren();
     list.replaceChildren();
     const connected = links
@@ -172,7 +245,7 @@ export function renderWaitGraph(graph, renderLocks) {
       focus.onchange();
     }
     if (small && connected.length)
-      drawGraph(svg, pids, connected, cycle, label);
+      drawGraph(svg, graph, connected, cycle, label);
 
     for (const { pid, blocked_by } of connected) {
       const item = document.createElement("li");
@@ -183,8 +256,14 @@ export function renderWaitGraph(graph, renderLocks) {
     const empty = reads
       ? "Nenhuma dependência cruzada."
       : "Nenhuma espera capturada.";
-    summary.textContent =
-      time + (connected.length ? legend.join(" · ") : empty);
+    summary.textContent = connected.length
+      ? time +
+        (graph.names
+          ? reads
+            ? "Reconstruído antes do primeiro commit"
+            : "Amostra de pg_locks"
+          : legend.join(" · "))
+      : time + empty;
   };
   const cycles = snapshots.filter((sample) => sample.cycle.length);
   const candidates = cycles.length ? cycles : snapshots;

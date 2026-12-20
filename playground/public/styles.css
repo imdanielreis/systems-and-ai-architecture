@@ -602,19 +602,69 @@ body {
   flex-wrap: wrap;
 }
 
+#wait-graph {
+  --read-edge: #c8a4ff;
+  --edge: var(--accent);
+  --cycle: var(--danger);
+}
+#wait-graph[data-kind="reads"] {
+  --edge: var(--read-edge);
+  --cycle: var(--read-edge);
+}
+.graph-legend,
 .graph-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.graph-legend {
+  font-size: 0.86rem;
+  margin-bottom: 0.65rem;
+}
+.graph-key::before,
+.cycle-key::before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 2rem;
+  margin-right: 0.45rem;
+  border-top: 2px solid var(--edge);
+}
+.cycle-key::before {
+  border-color: var(--cycle);
+}
+#wait-graph[data-kind="reads"] .graph-key::before {
+  border-top-style: dashed;
+}
+#wait-graph[data-kind="reads"] .cycle-key::before {
+  display: none;
+}
+.cycle-key {
+  color: var(--cycle);
+  font-weight: 600;
+}
+.graph-list li {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.2rem 0.55rem;
+}
+#wait-graph .graph-list {
+  justify-content: center;
   list-style: none;
   padding: 0;
   max-height: 16rem;
   overflow: auto;
   font: 0.88rem/1.7 var(--font-mono);
-  color: var(--accent);
+  color: var(--edge);
 }
 
 .graph-list .in-cycle {
-  color: var(--danger);
+  color: var(--cycle);
 }
 #wait-graph p {
+  margin-bottom: 0;
+  text-align: center;
   color: var(--text-muted);
   font-size: 0.82rem;
 }
