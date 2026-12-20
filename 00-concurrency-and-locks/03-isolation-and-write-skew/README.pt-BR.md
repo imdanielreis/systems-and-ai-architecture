@@ -6,6 +6,12 @@ Laboratório prático em Node.js (`pg`) para reproduzir a anomalia de **Write Sk
 
 Use um banco de laboratório com permissão para criar schemas. Cada execução cria um schema exclusivo e o remove ao terminar.
 
+## Por onde começar no código
+
+Em [leave-by-isolation.js](./model/leave-by-isolation.js), acompanhe a saída de um médico do `BEGIN` até o `COMMIT` ou `ROLLBACK`. Nos três níveis de isolamento, o que muda no código é o `BEGIN`. As pausas em `afterRead` e `beforeCommit` permitem que o laboratório controle a ordem das duas sessões.
+
+Agora compare [lock nos médicos](./model/lock-professionals.js) com [lock no turno](./model/lock-shift.js). Em qual tabela está o `FOR UPDATE`? Em que momento a segunda conexão consegue consultar quem ainda está de plantão?
+
 ## Cenários Comparados
 
 - **`READ COMMITTED`:** Cada query lê o snapshot mais recente commitado. As duas transações veem 2 médicos de plantão e atualizam linhas **diferentes** (`Ana` e `Bruno`). Sem conflito direto na mesma linha, ambos os commits passam e o turno fica com 0 médicos (violando `minOnDuty = 1`).
@@ -13,15 +19,6 @@ Use um banco de laboratório com permissão para criar schemas. Cada execução 
 - **`SERIALIZABLE`:** No cenário clássico, observamos `SIReadLock` e `40001` no commit de Bruno. O erro pode ocorrer antes e em outra conexão.
 - **Lock no turno:** Todos travam a mesma linha em `shifts` antes de consultar os médicos numa segunda instrução em `READ COMMITTED`.
 - **`READ COMMITTED + SELECT ... FOR UPDATE`:** Trava as linhas ativas em ordem determinística (`ORDER BY id`). `conn2` espera o `COMMIT` de `conn1`, reavalia a query com apenas 1 médico ativo e recusa a saída pela regra de negócio, sem erro `40001`.
-
-## Estrutura dos Módulos
-
-- `model/isolation-levels.js`: constantes dos níveis de isolamento suportados.
-- `model/async-helpers.js`: utilitários de sincronização (`createSignal`, `sleep`).
-- `model/shift-repository.js`: queries SQL de `shifts` e `professionals`.
-- `model/write-skew-scenario.js`: runner parametrizado de Write Skew com inspeção de `SIReadLock` em `pg_locks`.
-- `model/pessimistic-lock-scenario.js`: runner com `SELECT ... FOR UPDATE` e captura de `pg_blocking_pids`.
-- `model/postgres-account.js`: facade que expõe a API pública para `index.js` e `lab.manifest.js`.
 
 ## Como Executar
 

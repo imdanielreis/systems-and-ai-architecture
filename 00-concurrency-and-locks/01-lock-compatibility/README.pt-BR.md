@@ -8,6 +8,10 @@ A matriz é uma analogia. No PostgreSQL, o nome do modo de tabela é `RowExclusi
 
 Use um banco de laboratório. A simulação recria `accounts`. Os testes (`npm test`) criam e removem um esquema próprio.
 
+## Por onde começar no código
+
+Abra [insert-keys.js](./models/insert-keys.js) e acompanhe as duas conexões. O que acontece com o segundo `INSERT` se você trocar só o ID? Depois, em [update-row.js](./models/update-row.js), veja por que o segundo `UPDATE` precisa esperar mesmo sem inserir uma chave.
+
 ## Modelo Conceitual
 
 ### Tipos de Bloqueios e Nuances MVCC

@@ -8,6 +8,10 @@ Run `npm run dev -- --article` here to try all four strategies with a starting b
 
 Use a dedicated lab database. The simulation recreates `accounts`. Integration tests (`npm test`) create and remove their own schema.
 
+## Where to start in the code
+
+Start with [no lock](./models/no-lock.js). What can happen between the read and the write? Compare [pessimistic locking](./models/pessimistic.js) with [optimistic locking](./models/optimistic.js). Finally, find the balance check in the [atomic update](./models/atomic.js).
+
 ## Strategies Compared
 
 - **No Lock (`none`):** Demonstrates the *Lost Update* race condition when multiple transactions read the same balance concurrently and overwrite each other.

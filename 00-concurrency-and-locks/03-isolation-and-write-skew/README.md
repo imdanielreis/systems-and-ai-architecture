@@ -6,6 +6,10 @@ Hands-on Node.js (`pg`) lab demonstrating the **Write Skew** anomaly in PostgreS
 
 Use a lab database with permission to create schemas. Each run creates a dedicated schema and drops it on completion.
 
+## Where to start in the code
+
+Follow one doctor from `BEGIN` to `COMMIT` or `ROLLBACK` in [leave-by-isolation.js](./model/leave-by-isolation.js). Only the isolation level changes across the three runs. The lab uses `afterRead` and `beforeCommit` to schedule the two sessions. Compare [locking the doctors](./model/lock-professionals.js) with [locking the shift](./model/lock-shift.js). When does the second session read the roster?
+
 ## Scenarios Compared
 
 - **`READ COMMITTED`:** Each query sees the latest committed snapshot. Both transactions read 2 active doctors on duty and update **different** rows (`Ana` and `Bruno`). Both commits succeed, leaving 0 doctors on duty (violating `minOnDuty = 1`).

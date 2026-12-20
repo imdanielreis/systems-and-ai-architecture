@@ -8,6 +8,10 @@ The matrix is an analogy. PostgreSQL calls the table lock `RowExclusiveLock`. Tr
 
 Use a dedicated lab database. The simulation recreates `accounts`. Integration tests (`npm test`) create and remove their own schema.
 
+## Where to start in the code
+
+Follow both connections in [insert-keys.js](./models/insert-keys.js). What happens to the second insert if you change only its ID? Compare that with [update-row.js](./models/update-row.js). Why does the second update wait?
+
 ## Conceptual Model
 
 > _Note: Architecture diagrams below are currently annotated in Portuguese._

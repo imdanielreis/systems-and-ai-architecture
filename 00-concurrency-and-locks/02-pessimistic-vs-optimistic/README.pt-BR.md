@@ -8,6 +8,10 @@ Para repetir a configuração do artigo, rode `npm run dev -- --article` nesta p
 
 Use um banco de laboratório. A simulação recria `accounts`. Os testes (`npm test`) criam e removem um esquema próprio.
 
+## Por onde começar no código
+
+Comece pelo [saque sem lock](./models/no-lock.js). Entre o `SELECT` e o `UPDATE`, o que impede outro saque de alterar o saldo? Compare com o [pessimista](./models/pessimistic.js) e o [otimista](./models/optimistic.js). Por último, abra o [update atômico](./models/atomic.js) e procure onde a regra de saldo é verificada.
+
 ## Estratégias Comparadas
 
 - **Sem Lock (`none`):** Demonstra a condição de corrida (*Lost Update*) quando múltiplas transações leem o mesmo saldo simultaneamente e sobrescrevem umas às outras.

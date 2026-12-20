@@ -2,6 +2,14 @@
 
 Alice manda um Pix pro Bruno. Bruno manda outro pra Alice. Se cada um começar travando a própria conta, quem consegue terminar?
 
+## Por onde começar no código
+
+Comece pelo [Pix com dois UPDATEs](./models/basic.js) do 1A. Se Alice envia dinheiro pro Bruno, dá pra atualizar a conta do Bruno primeiro? Compare os IDs no 1A e no 1B em [scenarios.js](./models/scenarios.js). A ordem dos locks muda. Quem paga e quem recebe continua igual.
+
+No [UPDATE condicional](./models/conditional.js), olhe o `WHERE`. Depois compare [dois SELECTs](./models/separate.js) com [um SELECT ordenado](./models/single.js). Em que momento cada Pix já travou as duas contas?
+
+Cada modelo chama [runWithRetry](./models/retry-helper.js). É ali que a transação começa, termina e, em caso de `40P01`, pode ser refeita desde o início.
+
 ## Como rodar
 
 Na raiz do projeto, configure o `.env.development` e suba o PostgreSQL do laboratório. Use um banco de testes com permissão para criar schemas. Cada execução cria um schema exclusivo, prepara os dados e remove o schema ao encerrar normalmente. O saldo inicial é R$ 100 por conta. Os valores de entrada dos workers e a reconciliação usam **centavos inteiros**.
