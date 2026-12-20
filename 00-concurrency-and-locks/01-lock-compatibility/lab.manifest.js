@@ -103,11 +103,14 @@ export default {
         { label: "Duração Total", value: `${durationMs} ms` },
       ],
       pgLocksSnapshot,
-      waitGraph: snapshotGraph({
-        pids: [conn1Pid, conn2Pid],
-        pgLocksSnapshot,
-        snapshotMs,
-      }),
+      waitGraph: snapshotGraph(
+        {
+          pids: [conn1Pid, conn2Pid],
+          pgLocksSnapshot,
+          snapshotMs,
+        },
+        ["João", "Maria"],
+      ),
       timeline,
       logs,
     };

@@ -38,6 +38,13 @@ export default {
   async run({ scenario, thinkTimeMs, monitorIntervalMs }) {
     const run = await runScenario(scenario, { thinkTimeMs, monitorIntervalMs });
     const label = (pid) => `T${run.pids.indexOf(pid) + 1}`;
+    const names =
+      scenarios[scenario].strategy === "basic"
+        ? run.results.map(
+            ({ from }) => run.after.find((account) => account.id === from).name,
+          )
+        : undefined;
+    if (run.outsider) names.push("Karla");
     const best = run.snapshots.find((s) => s.cycle.length) ?? run.snapshots[0];
     const ok = run.outcome === "OK";
     return {
@@ -65,7 +72,12 @@ export default {
         detail: `${r.cents} centavos · ${r.retries} retries`,
       })),
       pgLocksSnapshot: best?.rows ?? [],
-      waitGraph: { pids: run.pids, snapshots: run.snapshots },
+      waitGraph: {
+        kind: "waits",
+        names,
+        pids: run.pids,
+        snapshots: run.snapshots,
+      },
       logs: [
         ...run.results.map(
           (r) =>

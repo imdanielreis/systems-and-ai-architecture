@@ -204,7 +204,7 @@ async function runScenario(params) {
     waitGraph:
       result.access ||
       ["pessimistic_for_update", "lock_shift"].includes(params.strategy)
-        ? snapshotGraph(result)
+        ? snapshotGraph(result, isBenchmark ? undefined : ["Ana", "Bruno"])
         : undefined,
     timeline: result.timeline,
     logs: result.logs,

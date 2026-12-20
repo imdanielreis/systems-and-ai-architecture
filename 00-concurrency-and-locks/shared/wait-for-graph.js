@@ -25,12 +25,10 @@ export function findCycle(rows) {
   return [];
 }
 
-export function snapshotGraph({
-  pids,
-  pgLocksSnapshot: rows,
-  snapshotMs,
-  access,
-}) {
+export function snapshotGraph(
+  { pids, pgLocksSnapshot: rows, snapshotMs, access },
+  names,
+) {
   const links = access
     ? access.map(({ read }, i) => ({
         pid: pids[i],
@@ -50,6 +48,7 @@ export function snapshotGraph({
   return {
     kind: access ? "reads" : "waits",
     pids,
+    names,
     snapshots: [
       { elapsedMs: snapshotMs, rows, links, cycle: findCycle(links) },
     ],
