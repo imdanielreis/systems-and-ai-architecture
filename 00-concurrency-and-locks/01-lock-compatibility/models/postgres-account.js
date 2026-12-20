@@ -71,7 +71,8 @@ async function proveLockCompatibility({
 
     const c1Start = nowMs();
     const decision = rollback ? "ROLLBACK" : "COMMIT";
-    let pgLocksSnapshot;
+    let pgLocksSnapshot = [];
+    let observation;
     let snapshotMs;
     let c1End;
 
@@ -114,13 +115,10 @@ async function proveLockCompatibility({
     }
 
     async function snapshot() {
-      const snapDelay =
-        safeHoldTimeMs > 0
-          ? Math.min(
-              220,
-              Math.floor(Math.min(safeHoldTimeMs, safeLockTimeoutMs) * 0.5),
-            )
-          : Math.min(150, Math.floor(safeLockTimeoutMs * 0.5));
+      const snapDelay = Math.min(
+        220,
+        Math.floor(Math.min(safeHoldTimeMs, safeLockTimeoutMs) / 2),
+      );
       await sleep(snapDelay);
 
       snapshotMs = nowMs();
@@ -154,15 +152,19 @@ async function proveLockCompatibility({
         console.log(`conn1 PID: ${conn1Pid} | conn2 PID: ${conn2Pid}`);
         console.table(pgLocksSnapshot);
       }
+    }
 
+    async function hold() {
       const remaining = safeHoldTimeMs - (nowMs() - c1Start);
-      if (remaining > 0) await sleep(remaining);
+      if (remaining <= 0) return;
+      observation = snapshot().catch((error) => error);
+      await sleep(remaining);
     }
 
     const lab = {
       conn1,
       conn2,
-      snapshot,
+      hold,
       trackSecond,
       decision,
       lockTimeoutMs: safeLockTimeoutMs,
@@ -177,6 +179,8 @@ async function proveLockCompatibility({
 
     logs.push(`[${c1End}ms] conn1: ${decision}`);
 
+    const monitorError = await observation;
+    if (monitorError) throw monitorError;
     if (conn2Result.error) throw conn2Result.error;
     if (!silent) {
       console.log("conn1:", decision);

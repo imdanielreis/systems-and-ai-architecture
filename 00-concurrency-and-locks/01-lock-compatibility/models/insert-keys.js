@@ -19,7 +19,7 @@ export async function insertKeys(lab, firstId, secondId) {
   }
 
   const pending = lab.trackSecond(runSecond());
-  await lab.snapshot();
+  await lab.hold();
   await conn1.query(decision);
   lab.firstFinished();
   return pending;

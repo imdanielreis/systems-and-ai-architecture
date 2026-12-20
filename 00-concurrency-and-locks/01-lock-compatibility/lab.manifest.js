@@ -91,14 +91,20 @@ export default {
     return {
       verdict: {
         status: "ok",
-        headline: waited
-          ? "Na hora da captura, conn2 aguardava conn1"
-          : "Nenhuma espera de conn2 por conn1 apareceu na captura",
+        headline:
+          snapshotMs == null
+            ? "Sem captura de locks nesta execução"
+            : waited
+              ? "Na hora da captura, conn2 aguardava conn1"
+              : "Nenhuma espera de conn2 por conn1 apareceu na captura",
         detail: conn2Result.reason,
       },
       metrics: [
         { label: "PID conn1 / conn2", value: `${conn1Pid} / ${conn2Pid}` },
-        { label: "Locks em Espera", value: String(waitingLocks.length) },
+        {
+          label: "Locks em Espera",
+          value: snapshotMs == null ? "—" : String(waitingLocks.length),
+        },
         { label: "Resultado de conn2", value: conn2Result.outcome },
         { label: "Duração Total", value: `${durationMs} ms` },
       ],

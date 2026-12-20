@@ -21,7 +21,7 @@ export async function updateRow(lab, id) {
   }
 
   const pending = lab.trackSecond(runSecond());
-  await lab.snapshot();
+  await lab.hold();
   await conn1.query(decision);
   lab.firstFinished();
   return pending;
