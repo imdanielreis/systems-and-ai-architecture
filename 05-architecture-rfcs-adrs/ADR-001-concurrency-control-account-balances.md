@@ -95,6 +95,29 @@ Vale colocar backoff em todo conflito? Com dez contas, os retries caíram de 1.9
 
 No cenário C, os 25 ms passam com a linha travada no pessimista, depois de cada leitura com saldo no otimista e antes do SQL no atômico. Essa comparação só se aplica se o processamento puder ocupar essas posições. A ordem fixa também pode favorecer quem encontra o pool já aberto.
 
+### Quem ficou na fila?
+
+Na amostra do [artigo dos saques](https://imdanielreis.dev/blog/lock-optimistic-pessimistic-no-lock-atomic-update/), rodei o pessimista com quatro pedidos e 100 ms de pausa. Aos 128 ms, T1 já aparecia sem seta. Cada seta contínua aponta pra quem bloqueava a sessão naquele instante.
+
+```mermaid
+flowchart LR
+  T4 -->|espera| T3
+  T3 -->|espera| T2
+  T1
+  linkStyle 0,1 stroke:#58a6ff,stroke-width:2px
+```
+
+Quem espera também pode estar na frente de outra sessão na fila. Pra conferir, compare o PID com [pg_blocking_pids](https://www.postgresql.org/docs/16/functions-info.html) na mesma amostra. Uma espera curta pode escapar da coleta.
+
+| Sinal | O que conferir antes de mudar a estratégia |
+| --- | --- |
+| Vários pedidos esperando pela mesma conta | Quanto tempo cada transação segura o lock e o que pode sair desse intervalo? |
+| Muitos retries com poucas esperas observadas | Quantos `UPDATE` falharam na comparação da versão? Quanto trabalho foi repetido? |
+| `55P03` | O tempo de espera cabe no prazo do pedido? |
+| Saldo divergente sem fila visível | O valor gravado veio de uma leitura antiga? Compare os saques aprovados com a variação do saldo. |
+
+Os 790 retries pertencem à rodada otimista com 50 pedidos. Contar setas de uma fotografia não mede o trabalho repetido ao longo da rodada.
+
 ## Limites e revisão da decisão
 
 Se o banco confirmou o saque e a resposta se perdeu, repetir o mesmo comando pode descontar o valor duas vezes. A versão da conta não identifica o pedido. Idempotência, transferências entre contas e publicação de eventos precisam de garantias próprias. O laboratório mede débitos em uma conta por pedido.
