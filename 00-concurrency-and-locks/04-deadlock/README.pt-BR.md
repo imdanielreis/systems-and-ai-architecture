@@ -41,6 +41,22 @@ A suíte assume PostgreSQL 16 com `deadlock_timeout = 1s`. A barreira sincroniza
 
 `OK` indica que o experimento reproduziu o comportamento esperado, inclusive uma falha intencional. `INCONCLUSIVE` indica que faltou evidência. `FAILED` indica resultado inesperado ou violação da integridade. Os dois últimos geram código de saída 1. Confira os status de cada pedido.
 
+## Reproduzindo o artigo
+
+| O que quero ver | Cenários | Onde olhar |
+| --- | --- | --- |
+| Alice e Bruno disputando as contas | 1A, 1B, 1C | [Dois UPDATEs](models/basic.js) |
+| Os cinco Pix da Karla, da Alice e do Bruno | 2A, 2B, 2C | [UPDATE condicional](models/conditional.js) |
+| A pausa entre um lock e outro | 3A, 3B | [Dois SELECTs](models/separate.js) |
+| A pausa com as duas contas travadas e a validação do saldo | 4A, 4B, 4C, 4D | [Uma consulta ordenada](models/single.js) |
+| Karla esperando fora do ciclo | 5A | [Terceira conexão](models/postgres-account.js) |
+| Pares independentes e conta disputada | 5B, 7A, 7B | [Pares de contas](models/scenarios.js) |
+| Qual relógio dispara primeiro | 6A, 6B | [Timeout e retry](models/retry-helper.js) |
+
+Os 1.303 ms e 253 ms vieram de 1A e 1B. No 1A a barreira espera cada Pix travar sua primeira conta. No 1B ambos começam pela conta 1 e a barreira fica desligada. Se o primeiro esperasse o segundo pegar a mesma chave, como ele ia conseguir terminar?
+
+O [log original](deadlock-evidence.log) chama o 2C de `UPDATE direto`. Para repetir o cenário hoje, use o `UPDATE` condicional do 2C, sem ordenar e sem retry. A quantidade de abortos pode mudar.
+
 ## Benchmark
 
 ```bash
