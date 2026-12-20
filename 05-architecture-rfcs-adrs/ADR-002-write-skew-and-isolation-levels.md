@@ -55,6 +55,29 @@ A demonstração e o benchmark usam os mesmos métodos para [sair por nível de 
 
 Em `READ COMMITTED` e `REPEATABLE READ` o turno ficou vazio. Em `SERIALIZABLE`, Bruno recebeu `40001`, abriu outra transação e recusou a saída (`refused_after_retry`). Nas duas estratégias de lock, Bruno esperou e ficou de plantão. Dá pra conferir quem estava bloqueando quem com `pg_blocking_pids`.
 
+#### O que fecha o ciclo?
+
+Ana leu a linha do Bruno antes que ele saísse. Bruno fez o mesmo com a linha da Ana. A seta tracejada vai de quem leu para quem tentou mudar aquela linha. Essa relação é uma antidependência de leitura e escrita (*rw-antidependency*).
+
+```mermaid
+flowchart LR
+  Ana -.->|leu a linha do Bruno| Bruno
+  Bruno -.->|leu a linha da Ana| Ana
+  linkStyle 0,1 stroke:#c8a4ff,stroke-width:2px
+```
+
+O [laboratório](../00-concurrency-and-locks/03-isolation-and-write-skew/model/write-skew-scenario.js) registra os IDs lidos e as alterações antes do primeiro commit. No `REPEATABLE READ` as duas saídas passam. No `SERIALIZABLE` a primeira tentativa pode produzir o mesmo desenho, mas o `40001` obriga a aplicação a reavaliar o pedido se quiser tentar de novo.
+
+Esse desenho explica as duas decisões do exemplo. Ele não expõe o estado interno do [SSI](https://wiki.postgresql.org/wiki/Serializable). O PostgreSQL acompanha combinações perigosas de dependências e pode abortar antes de conhecer um ciclo completo. Um `SIReadLock` sozinho não bloqueia a escrita nem identifica as duas pontas da seta.
+
+Quando os dois travam primeiro a linha do turno, a seta contínua representa a espera observada. Bruno só consulta a escala depois de obter o lock. Esse é o ponto que muda a decisão dele.
+
+```mermaid
+flowchart LR
+  Bruno -->|espera pelo turno| Ana
+  linkStyle 0 stroke:#58a6ff,stroke-width:2px
+```
+
 ### 2. Benchmark de contenção (30 workers)
 
 Na primeira execução, com pool frio e 30 pedidos, medimos **56 ms** no p95 do lock nos médicos e **142 ms** no SSI. Com essa amostra o p95 era o segundo maior tempo. E o relógio já estava correndo enquanto o driver abria as conexões.
