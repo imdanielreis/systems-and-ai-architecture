@@ -2,7 +2,7 @@ import { renderWaitGraph } from "./wait-graph.js";
 
 const state = {
   labs: [],
-  activeLab: null
+  activeLab: null,
 };
 
 const el = {
@@ -31,13 +31,13 @@ const el = {
   locksCard: document.getElementById("locks-card"),
   locksTbody: document.getElementById("locks-tbody"),
   logsCard: document.getElementById("logs-card"),
-  logsOutput: document.getElementById("logs-output")
+  logsOutput: document.getElementById("logs-output"),
 };
 
 function formatBRL(value) {
   return Number(value).toLocaleString("pt-BR", {
     style: "currency",
-    currency: "BRL"
+    currency: "BRL",
   });
 }
 
@@ -158,16 +158,24 @@ function renderResults(result) {
   el.resultsArea.classList.remove("hidden");
 
   // 1. Verdict
-  const verdict = result.verdict || { status: "ok", headline: "Execução concluída" };
+  const verdict = result.verdict || {
+    status: "ok",
+    headline: "Execução concluída",
+  };
   const failed = verdict.status === "error";
   el.verdictCard.className = `verdict-card ${failed || verdict.status === "anomaly" ? "anomaly" : "ok"}`;
-  el.verdictBadge.textContent =
-    failed ? "FALHA TÉCNICA" :
-    verdict.status === "anomaly" ? "ANOMALIA DETECTADA" : "CONSISTÊNCIA / COMPORTAMENTO ESPERADO";
+  el.verdictBadge.textContent = failed
+    ? "FALHA TÉCNICA"
+    : verdict.status === "anomaly"
+      ? "ANOMALIA DETECTADA"
+      : "CONSISTÊNCIA / COMPORTAMENTO ESPERADO";
   el.verdictHeadline.textContent = verdict.headline;
   el.verdictDetail.textContent = verdict.detail || "";
 
-  if (typeof verdict.expectedBalance === "number" && typeof verdict.actualBalance === "number") {
+  if (
+    typeof verdict.expectedBalance === "number" &&
+    typeof verdict.actualBalance === "number"
+  ) {
     el.balanceBox.classList.remove("hidden");
     el.expectedBalance.textContent = formatBRL(verdict.expectedBalance);
     el.actualBalance.textContent = formatBRL(verdict.actualBalance);
@@ -196,7 +204,10 @@ function renderResults(result) {
 
     for (const item of timeline) {
       const leftPct = Math.max(0, (item.startMs / maxEnd) * 100);
-      const widthPct = Math.max(1.5, ((item.endMs - item.startMs) / maxEnd) * 100);
+      const widthPct = Math.max(
+        1.5,
+        ((item.endMs - item.startMs) / maxEnd) * 100,
+      );
       const durationMs = Math.max(0, Math.round(item.endMs - item.startMs));
 
       const row = document.createElement("div");
@@ -245,11 +256,14 @@ el.form.addEventListener("submit", async (e) => {
     const formData = new FormData(el.form);
     const payload = Object.fromEntries(formData.entries());
 
-    const res = await fetch(`/api/labs/${encodeURIComponent(state.activeLab.id)}/run`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
+    const res = await fetch(
+      `/api/labs/${encodeURIComponent(state.activeLab.id)}/run`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      },
+    );
 
     const data = await res.json();
     if (!res.ok) {
@@ -277,7 +291,9 @@ async function init() {
   state.labs = data.labs || [];
 
   const hashId = window.location.hash.replace("#", "");
-  const initialId = state.labs.some((l) => l.id === hashId) ? hashId : state.labs[0]?.id;
+  const initialId = state.labs.some((l) => l.id === hashId)
+    ? hashId
+    : state.labs[0]?.id;
   if (initialId) selectLab(initialId);
 }
 

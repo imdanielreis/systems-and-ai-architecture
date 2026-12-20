@@ -13,8 +13,11 @@
   --danger-bg: rgba(248, 81, 73, 0.12);
   --warn: #d29922;
   --warn-bg: rgba(210, 153, 34, 0.14);
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+    sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 }
 
 * {
@@ -452,9 +455,15 @@ body {
   margin-right: 0.3rem;
 }
 
-.legend-dot.work { background: var(--ok); }
-.legend-dot.wait { background: var(--warn); }
-.legend-dot.err { background: var(--danger); }
+.legend-dot.work {
+  background: var(--ok);
+}
+.legend-dot.wait {
+  background: var(--warn);
+}
+.legend-dot.err {
+  background: var(--danger);
+}
 
 .timeline-container {
   display: flex;
@@ -494,12 +503,20 @@ body {
   min-width: 4px;
 }
 
-.timeline-bar.ok { background: var(--ok); }
-.timeline-bar.wait { background: var(--warn); }
+.timeline-bar.ok {
+  background: var(--ok);
+}
+.timeline-bar.wait {
+  background: var(--warn);
+}
 .timeline-bar.blocked,
 .timeline-bar.error,
-.timeline-bar.conflict { background: var(--danger); }
-.timeline-bar.neutral { background: var(--accent); }
+.timeline-bar.conflict {
+  background: var(--danger);
+}
+.timeline-bar.neutral {
+  background: var(--accent);
+}
 
 .timeline-info {
   font-family: var(--font-mono);

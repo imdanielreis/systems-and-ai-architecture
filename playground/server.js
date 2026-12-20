@@ -25,7 +25,10 @@ function loadEnvFiles() {
       if (eqIdx === -1) continue;
       const key = line.slice(0, eqIdx).trim();
       let val = line.slice(eqIdx + 1).trim();
-      if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+      if (
+        (val.startsWith('"') && val.endsWith('"')) ||
+        (val.startsWith("'") && val.endsWith("'"))
+      ) {
         val = val.slice(1, -1);
       }
       if (!(key in process.env)) {
@@ -46,7 +49,7 @@ const pool = new Pool({
       process.env.PGPORT || process.env.POSTGRES_PORT || 5432
     }/${process.env.PGDATABASE || process.env.POSTGRES_DB || "postgres"}`,
   max: 60,
-  idleTimeoutMillis: 30000
+  idleTimeoutMillis: 30000,
 });
 
 const MIME_TYPES = {
@@ -55,14 +58,18 @@ const MIME_TYPES = {
   ".js": "application/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".svg": "image/svg+xml",
-  ".png": "image/png"
+  ".png": "image/png",
 };
 
 async function findManifestFiles(dir) {
   const results = [];
   const entries = await fsp.readdir(dir, { withFileTypes: true });
   for (const entry of entries) {
-    if (entry.name === "node_modules" || entry.name === ".git" || entry.name === "playground") {
+    if (
+      entry.name === "node_modules" ||
+      entry.name === ".git" ||
+      entry.name === "playground"
+    ) {
       continue;
     }
     const fullPath = path.join(dir, entry.name);
@@ -90,7 +97,7 @@ async function loadLabs() {
     }
     labs.set(manifest.id, {
       ...manifest,
-      relativePath: path.relative(REPO_ROOT, path.dirname(filePath))
+      relativePath: path.relative(REPO_ROOT, path.dirname(filePath)),
     });
   }
   return labs;
@@ -100,7 +107,7 @@ function sendJson(res, statusCode, payload) {
   const body = JSON.stringify(payload);
   res.writeHead(statusCode, {
     "Content-Type": "application/json; charset=utf-8",
-    "Content-Length": Buffer.byteLength(body)
+    "Content-Length": Buffer.byteLength(body),
   });
   res.end(body);
 }
@@ -129,7 +136,10 @@ function readJsonBody(req) {
 function sanitizeParams(inputs = [], rawParams = {}) {
   const clean = {};
   for (const field of inputs) {
-    const raw = rawParams[field.name] !== undefined ? rawParams[field.name] : field.default;
+    const raw =
+      rawParams[field.name] !== undefined
+        ? rawParams[field.name]
+        : field.default;
     if (field.type === "number") {
       let num = Number(raw);
       if (Number.isNaN(num)) num = Number(field.default ?? 0);
@@ -146,14 +156,19 @@ function sanitizeParams(inputs = [], rawParams = {}) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const parsedUrl = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+  const parsedUrl = new URL(
+    req.url || "/",
+    `http://${req.headers.host || "localhost"}`,
+  );
   const pathname = parsedUrl.pathname;
 
   try {
     // API: Listar laboratórios disponíveis
     if (req.method === "GET" && pathname === "/api/labs") {
       const labs = await loadLabs();
-      const serialized = Array.from(labs.values()).map(({ run, ...meta }) => meta);
+      const serialized = Array.from(labs.values()).map(
+        ({ run, ...meta }) => meta,
+      );
       return sendJson(res, 200, { labs: serialized });
     }
 
@@ -170,7 +185,9 @@ const server = http.createServer(async (req, res) => {
       const labs = await loadLabs();
       const lab = labs.get(labId);
       if (!lab) {
-        return sendJson(res, 404, { error: `Laboratório '${labId}' não encontrado.` });
+        return sendJson(res, 404, {
+          error: `Laboratório '${labId}' não encontrado.`,
+        });
       }
 
       const rawParams = await readJsonBody(req);
@@ -200,12 +217,17 @@ const server = http.createServer(async (req, res) => {
   } catch (err) {
     console.error("[playground] Erro:", err);
     sendJson(res, 500, {
-      error: err instanceof Error ? err.message : "Erro interno no servidor do playground"
+      error:
+        err instanceof Error
+          ? err.message
+          : "Erro interno no servidor do playground",
     });
   }
 });
 
 const PORT = Number(process.env.PLAYGROUND_PORT || 3000);
 server.listen(PORT, () => {
-  console.log(`\n🚀 imdanielreis.dev: Systems & AI Architecture Playground rodando em http://localhost:${PORT}`);
+  console.log(
+    `\n🚀 imdanielreis.dev: Systems & AI Architecture Playground rodando em http://localhost:${PORT}`,
+  );
 });
