@@ -175,7 +175,7 @@ export default {
 
     return {
       verdict: {
-        status: sim.hasAnomaly || failures ? "anomaly" : "ok",
+        status: sim.hasAnomaly ? "anomaly" : failures ? "error" : "ok",
         headline,
         detail,
         expectedBalance: sim.expectedBalance,

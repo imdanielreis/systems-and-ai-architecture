@@ -53,6 +53,7 @@ export async function runPessimisticDebit(
       return {
         success: false,
         retries: 0,
+        pid: client.processID,
         timeout: true,
         reason: "Tempo de espera pelo lock esgotado",
       };
