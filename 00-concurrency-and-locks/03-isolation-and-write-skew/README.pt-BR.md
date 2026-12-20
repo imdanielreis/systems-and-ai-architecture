@@ -12,6 +12,12 @@ Em [leave-by-isolation.js](./model/leave-by-isolation.js), acompanhe a saída de
 
 Agora compare [lock nos médicos](./model/lock-professionals.js) com [lock no turno](./model/lock-shift.js). Em qual tabela está o `FOR UPDATE`? Em que momento a segunda conexão consegue consultar quem ainda está de plantão?
 
+## Como ler o grafo no playground
+
+Com 2 médicos e mínimo de 1, rode o `REPEATABLE READ`. Ana leu a linha que Bruno tentou alterar e Bruno leu a que Ana tentou alterar. Dá pra ter um ciclo sem ninguém esperando pelo outro? O laboratório reconstrói as setas com os IDs lidos e as alterações antes do primeiro commit. No `SERIALIZABLE`, compare esse mesmo ciclo com o desfecho depois do retry.
+
+Agora trave os médicos ou o turno. O que a seta representa agora? Aqui ela vai de quem está esperando pra quem bloqueia, conforme a amostra do PostgreSQL. Com mais de 2 workers, o playground mostra o grafo nas duas estratégias de lock. Uma espera curta pode escapar da coleta.
+
 ## Cenários Comparados
 
 - **`READ COMMITTED`:** Cada query lê o snapshot mais recente commitado. As duas transações veem 2 médicos de plantão e atualizam linhas **diferentes** (`Ana` e `Bruno`). Sem conflito direto na mesma linha, ambos os commits passam e o turno fica com 0 médicos (violando `minOnDuty = 1`).

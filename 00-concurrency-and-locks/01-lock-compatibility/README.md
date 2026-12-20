@@ -12,6 +12,10 @@ Use a dedicated lab database. The simulation recreates `accounts`. Integration t
 
 Follow both connections in [insert-keys.js](./models/insert-keys.js). What happens to the second insert if you change only its ID? Compare that with [update-row.js](./models/update-row.js). Why does the second update wait?
 
+## Reading the graph in the playground
+
+Use the same key and hold the first transaction for 1,500 ms. If you see `T2 → T1`, session 2 is waiting for session 1. Match its PID to the row with `granted = false` and check `blocked_by`. Now try different keys. Brief waits can end before the sample is taken.
+
 ## Conceptual Model
 
 > _Note: Architecture diagrams below are currently annotated in Portuguese._

@@ -12,6 +12,10 @@ Use um banco de laboratório. A simulação recria `accounts`. Os testes (`npm t
 
 Abra [insert-keys.js](./models/insert-keys.js) e acompanhe as duas conexões. O que acontece com o segundo `INSERT` se você trocar só o ID? Depois, em [update-row.js](./models/update-row.js), veja por que o segundo `UPDATE` precisa esperar mesmo sem inserir uma chave.
 
+## Como ler o grafo no playground
+
+Escolha a mesma chave e deixe João segurar a caixa por 1.500 ms. Se aparecer `T2 → T1`, a Maria está esperando o João. Procure o PID da Maria na tabela de locks e confira o `blocked_by` na linha com `granted = false`. Agora troque a chave. A seta continua lá? Uma espera curta pode acabar antes da captura.
+
 ## Modelo Conceitual
 
 ### Tipos de Bloqueios e Nuances MVCC

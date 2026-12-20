@@ -16,6 +16,10 @@ Use a dedicated lab database. The simulation recreates `accounts`. Integration t
 
 Start with [no lock](./models/no-lock.js). What can happen between the read and the write? Compare [pessimistic locking](./models/pessimistic.js) with [optimistic locking](./models/optimistic.js). Finally, find the balance check in the [atomic update](./models/atomic.js).
 
+## Reading the graph in the playground
+
+Try 15 pessimistic withdrawals with a 100 ms delay. Select a waiting session to inspect its blockers. The list shows the other waits from the same sample. Each T identifies a connection by PID. An optimistic version conflict alone creates no arrow. The graph shows waits captured by PostgreSQL.
+
 ## Strategies Compared
 
 - **No Lock (`none`):** Demonstrates the _Lost Update_ race condition when multiple transactions read the same balance concurrently and overwrite each other.

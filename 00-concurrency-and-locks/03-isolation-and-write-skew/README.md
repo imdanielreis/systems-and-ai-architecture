@@ -10,6 +10,12 @@ Use a lab database with permission to create schemas. Each run creates a dedicat
 
 Follow one doctor from `BEGIN` to `COMMIT` or `ROLLBACK` in [leave-by-isolation.js](./model/leave-by-isolation.js). Only the isolation level changes across the three runs. The lab uses `afterRead` and `beforeCommit` to schedule the two sessions. Compare [locking the doctors](./model/lock-professionals.js) with [locking the shift](./model/lock-shift.js). When does the second session read the roster?
 
+## Reading the graph in the playground
+
+With two doctors and a minimum of one, try `REPEATABLE READ`. Each doctor read the row the other tried to change. The lab reconstructs those dependencies from the IDs read and the writes before the first commit. A cycle can appear even when neither session is blocked. Compare the outcome after a `SERIALIZABLE` retry.
+
+When locking the doctors or the shift, arrows point from a waiting session to its blocker in the PostgreSQL sample. With more than two workers, the graph is available for these two locking strategies. Short waits can escape sampling.
+
 ## Scenarios Compared
 
 - **`READ COMMITTED`:** Each query sees the latest committed snapshot. Both transactions read 2 active doctors on duty and update **different** rows (`Ana` and `Bruno`). Both commits succeed, leaving 0 doctors on duty (violating `minOnDuty = 1`).

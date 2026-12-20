@@ -16,6 +16,10 @@ Use um banco de laboratório. A simulação recria `accounts`. Os testes (`npm t
 
 Comece pelo [saque sem lock](./models/no-lock.js). Entre o `SELECT` e o `UPDATE`, o que impede outro saque de alterar o saldo? Compare com o [pessimista](./models/pessimistic.js) e o [otimista](./models/optimistic.js). Por último, abra o [update atômico](./models/atomic.js) e procure onde a regra de saldo é verificada.
 
+## Como ler o grafo no playground
+
+Rode o pessimista com 15 saques e 100 ms de pausa. Escolha uma sessão na fila pra ver quem está segurando a vez dela. A lista mostra as outras esperas da mesma amostra. Cada T identifica uma conexão pelo PID. Se o otimista repetir uma tentativa porque a versão mudou, isso por si só não gera uma seta. O grafo de espera depende de um bloqueio observado na captura.
+
 ## Estratégias Comparadas
 
 - **Sem Lock (`none`):** Demonstra a condição de corrida (_Lost Update_) quando múltiplas transações leem o mesmo saldo simultaneamente e sobrescrevem umas às outras.
