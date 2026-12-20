@@ -1,30 +1,24 @@
 import { randomUUID } from "node:crypto";
-import { Client, Pool } from "pg";
+import pg from "pg";
+import { Database } from "../../infra/database.js";
+
+const database = new Database(pg);
 
 export async function withLab(workers, run) {
   if (!Number.isInteger(workers) || workers < 1 || workers > 50) {
     throw new RangeError("Use de 1 a 50 workers.");
   }
 
-  const config = {
-    host: process.env.POSTGRES_HOST,
-    port: Number(process.env.POSTGRES_PORT) || 5432,
-    user: process.env.POSTGRES_USER,
-    database: process.env.POSTGRES_DB,
-    password: process.env.POSTGRES_PASSWORD,
-    connectionTimeoutMillis: 5000,
-  };
+  const config = { connectionTimeoutMillis: 5000 };
   const schema = "deadlock_" + randomUUID().replaceAll("-", "");
-  const admin = new Client(config);
-  await admin.connect();
+  const admin = await database.getNewClient(config);
   try {
     await admin.query(`CREATE SCHEMA ${schema}`);
     try {
-      const pool = new Pool({
+      const pool = database.getPool(workers + 1, {
         ...config,
         options: `-c search_path=${schema}`,
         application_name: schema,
-        max: workers + 1,
       });
       const clients = [];
       try {

@@ -1,60 +1,29 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
-import { Client, Pool } from "pg";
+import pg from "pg";
+import { Database } from "../../infra/database.js";
 
-async function query(queryObject) {
-  let client;
-
-  try {
-    client = await getNewClient();
-
-    const result = await client.query(queryObject);
-    return result;
-  } catch (error) {
-    const serviceErrorObject = new Error(
-      "Erro na conexão com Banco ou na query: " + queryObject,
-      {
-        cause: error,
-      },
-    );
-
-    throw serviceErrorObject;
-  } finally {
-    await client?.end();
-  }
-}
-
-const dbConfig = {
-  host: process.env.POSTGRES_HOST,
-  port: Number(process.env.POSTGRES_PORT),
-  user: process.env.POSTGRES_USER,
-  database: process.env.POSTGRES_DB,
-  password: process.env.POSTGRES_PASSWORD,
-  ssl: false,
-};
+const database = new Database(pg);
 
 const schemas = new AsyncLocalStorage();
 
 function labConfig() {
   const schema = schemas.getStore();
   if (!schema) throw new Error("Execute o cenário dentro de withLab.");
-  return { ...dbConfig, options: `-c search_path=${schema}` };
+  return { options: `-c search_path=${schema}` };
 }
 
 async function getNewClient() {
-  const client = new Client(labConfig());
-  await client.connect();
-  return client;
+  return database.getNewClient(labConfig());
 }
 
 function getPool(max = 20) {
-  return new Pool({ ...labConfig(), max });
+  return database.getPool(max, labConfig());
 }
 
 async function withLab(run) {
   const schema = "write_skew_" + randomUUID().replaceAll("-", "");
-  const admin = new Client(dbConfig);
-  await admin.connect();
+  const admin = await database.getNewClient();
   try {
     await admin.query(`CREATE SCHEMA ${schema}`);
     try {
@@ -121,12 +90,4 @@ async function createTable() {
   }
 }
 
-const database = {
-  query,
-  getPool,
-  withLab,
-  createTable,
-  getNewClient,
-};
-
-export default database;
+export default { getPool, withLab, createTable, getNewClient };
