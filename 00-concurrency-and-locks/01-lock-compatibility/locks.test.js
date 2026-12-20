@@ -6,26 +6,65 @@ import account from "./models/postgres-account.js";
 
 test("dois INSERTs para a mesma chave", async (t) => {
   await createTestSchema(t, database);
-  const run = (options) => account.proveLockCompatibility({
-    holdTimeMs: 300,
-    lockTimeoutMs: 2000,
-    silent: true,
-    ...options,
-  });
+  const run = (options) =>
+    account.proveLockCompatibility({
+      holdTimeMs: 300,
+      lockTimeoutMs: 2000,
+      silent: true,
+      ...options,
+    });
 
   const { conn1Pid, conn2Pid, pgLocksSnapshot, conn2Result } = await run();
   assert.equal(conn2Result.outcome, "CHAVE DUPLICADA");
-  const waiting = pgLocksSnapshot.find((row) => row.pid === conn2Pid && !row.granted);
+  const waiting = pgLocksSnapshot.find(
+    (row) => row.pid === conn2Pid && !row.granted,
+  );
   assert.equal(waiting.mode, "ShareLock");
   assert.ok(waiting.blocked_by.includes(conn1Pid));
-  assert.ok(pgLocksSnapshot.some((row) =>
-    row.pid === conn1Pid && row.mode === "ExclusiveLock" &&
-    row.transactionid === waiting.transactionid && row.granted
-  ));
+  assert.ok(
+    pgLocksSnapshot.some(
+      (row) =>
+        row.pid === conn1Pid &&
+        row.mode === "ExclusiveLock" &&
+        row.transactionid === waiting.transactionid &&
+        row.granted,
+    ),
+  );
 
   const released = await run({ rollback: true });
   assert.equal(released.conn2Result.outcome, "COMMIT");
 
   const timeout = await run({ lockTimeoutMs: 100, holdTimeMs: 500 });
   assert.equal(timeout.conn2Result.outcome, "LOCK TIMEOUT");
+});
+
+test("chaves distintas avançam juntas e updates da mesma linha esperam", async (t) => {
+  await createTestSchema(t, database);
+  const run = (scenario) =>
+    account.proveLockCompatibility({
+      scenario,
+      holdTimeMs: 300,
+      lockTimeoutMs: 2000,
+      silent: true,
+    });
+  const inserts = await run("insert_different_pk");
+  assert.equal(inserts.conn2Result.outcome, "COMMIT");
+  assert.equal(
+    inserts.pgLocksSnapshot.some((row) => !row.granted),
+    false,
+  );
+
+  const updates = await run("update_same_row");
+  assert.equal(updates.conn2Result.outcome, "COMMIT");
+  assert.ok(
+    updates.pgLocksSnapshot.some(
+      (row) =>
+        row.pid === updates.conn2Pid &&
+        row.blocked_by.includes(updates.conn1Pid),
+    ),
+  );
+  const { rows } = await database.query(
+    "SELECT balance FROM accounts WHERE id = 3",
+  );
+  assert.equal(Number(rows[0].balance), 850);
 });
