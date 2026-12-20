@@ -10,3 +10,15 @@ Escolha uma pergunta e abra o código. Depois, rode o cenário pelo README do la
 | [04](./04-deadlock/README.pt-BR.md) | Se os dois Pix têm saldo, por que um deles aborta? | [basic](./04-deadlock/models/basic.js), [conditional](./04-deadlock/models/conditional.js), [separate](./04-deadlock/models/separate.js), [single](./04-deadlock/models/single.js) |
 
 A [classe Database](./infra/database.js) abre conexões e cria pools. Cada laboratório prepara as próprias tabelas. Use um banco de laboratório. Os labs 01 e 02 recriam `accounts`, então rode um de cada vez. Os labs 03 e 04 criam um schema por execução.
+
+## Como conferir os artigos
+
+Na pasta `00-concurrency-and-locks`, rode `node --test consistency.test.js`. A suíte usa as dependências dos labs e confere os links locais, os cenários do playground e as tabelas dos ADRs contra as medições salvas. Pode rodar com o PostgreSQL desligado.
+
+Tem uma cópia do blog na sua máquina? Aponte `BLOG_DIR` pra raiz dela. Sem essa variável, os quatro testes que leem os posts ficam marcados como ignorados.
+
+```bash
+BLOG_DIR=/caminho/para/imdanielreis.dev node --test consistency.test.js
+```
+
+Esses testes comparam o que foi publicado com o registro daquela rodada. Pra conferir o que acontece no banco hoje, suba o PostgreSQL e rode `npm test` dentro de cada lab. O relógio pode marcar outro tempo. O saldo precisa bater com o que foi aprovado e o plantão precisa respeitar o mínimo nos cenários protegidos.
