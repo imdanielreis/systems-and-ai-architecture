@@ -12,6 +12,8 @@ Follow one doctor from `BEGIN` to `COMMIT` or `ROLLBACK` in [leave-by-isolation.
 
 ## Reading the graph in the playground
 
+Dashed purple arrows show read/write dependencies. Solid blue arrows show lock waits. Check the legend before comparing runs.
+
 With two doctors and a minimum of one, try `REPEATABLE READ`. Each doctor read the row the other tried to change. The lab reconstructs those dependencies from the IDs read and the writes before the first commit. A cycle can appear even when neither session is blocked. Compare the outcome after a `SERIALIZABLE` retry.
 
 When locking the doctors or the shift, arrows point from a waiting session to its blocker in the PostgreSQL sample. With more than two workers, the graph is available for these two locking strategies. Short waits can escape sampling.

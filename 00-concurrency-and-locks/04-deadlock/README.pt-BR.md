@@ -24,7 +24,7 @@ npm run dev -- 1A 1B 1C
 npm run dev
 ```
 
-No playground, rode `npm run playground` na raiz e abra [localhost:3000](http://localhost:3000). Escolha **04 · Deadlocks e ordenação de locks**. No cenário 5A, selecione uma amostra com três sessões esperando. A seta aponta pra quem bloqueia. Em vermelho aparece um ciclo encontrado pelo monitor. Confira a tabela de locks daquela mesma amostra.
+No playground, rode `npm run playground` na raiz e abra [localhost:3000](http://localhost:3000). Escolha **04 · Deadlocks e ordenação de locks**. No cenário 5A, selecione uma amostra com três sessões esperando. A seta contínua aponta pra quem bloqueia. No 5A, o caminho vermelho liga Bruno e Alice. A seta da Karla fica azul porque ela espera fora do ciclo. Confira a tabela de locks daquela mesma amostra.
 
 | Cenário      | O que investigar                                                                |
 | ------------ | ------------------------------------------------------------------------------- |

@@ -14,6 +14,8 @@ Follow both connections in [insert-keys.js](./models/insert-keys.js). What happe
 
 ## Reading the graph in the playground
 
+The solid blue arrow points from T2 (Maria) to T1 (João). Match the PIDs in the boxes to the lock table.
+
 Use the same key and hold the first transaction for 1,500 ms. If you see `T2 → T1`, session 2 is waiting for session 1. Match its PID to the row with `granted = false` and check `blocked_by`. Now try different keys. Brief waits can end before the sample is taken.
 
 ## Conceptual Model

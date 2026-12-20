@@ -14,6 +14,8 @@ Abra [insert-keys.js](./models/insert-keys.js) e acompanhe as duas conexões. O 
 
 ## Como ler o grafo no playground
 
+A seta azul contínua vai de T2 (Maria) pra T1 (João). Os PIDs nas caixas permitem conferir a mesma espera na tabela.
+
 Escolha a mesma chave e deixe João segurar a caixa por 1.500 ms. Se aparecer `T2 → T1`, a Maria está esperando o João. Procure o PID da Maria na tabela de locks e confira o `blocked_by` na linha com `granted = false`. Agora troque a chave. A seta continua lá? Uma espera curta pode acabar antes da captura.
 
 ## Modelo Conceitual

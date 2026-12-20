@@ -14,6 +14,8 @@ Agora compare [lock nos médicos](./model/lock-professionals.js) com [lock no tu
 
 ## Como ler o grafo no playground
 
+As setas roxas tracejadas mostram as dependências de leitura e escrita. As azuis contínuas mostram as esperas por lock. Confira a legenda antes de comparar as duas execuções.
+
 Com 2 médicos e mínimo de 1, rode o `REPEATABLE READ`. Ana leu a linha que Bruno tentou alterar e Bruno leu a que Ana tentou alterar. Dá pra ter um ciclo sem ninguém esperando pelo outro? O laboratório reconstrói as setas com os IDs lidos e as alterações antes do primeiro commit. No `SERIALIZABLE`, compare esse mesmo ciclo com o desfecho depois do retry.
 
 Agora trave os médicos ou o turno. O que a seta representa agora? Aqui ela vai de quem está esperando pra quem bloqueia, conforme a amostra do PostgreSQL. Com mais de 2 workers, o playground mostra o grafo nas duas estratégias de lock. Uma espera curta pode escapar da coleta.

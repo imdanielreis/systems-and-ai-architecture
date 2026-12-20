@@ -18,6 +18,8 @@ Comece pelo [saque sem lock](./models/no-lock.js). Entre o `SELECT` e o `UPDATE`
 
 ## Como ler o grafo no playground
 
+As setas azuis contínuas apontam pra quem bloqueia. Com até 8 sessões, dá pra ver a fila inteira. A partir de 9, escolha uma sessão pra ver seus bloqueadores.
+
 Rode o pessimista com 15 saques e 100 ms de pausa. Escolha uma sessão na fila pra ver quem está segurando a vez dela. A lista mostra as outras esperas da mesma amostra. Cada T identifica uma conexão pelo PID. Se o otimista repetir uma tentativa porque a versão mudou, isso por si só não gera uma seta. O grafo de espera depende de um bloqueio observado na captura.
 
 ## Estratégias Comparadas
