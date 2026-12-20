@@ -4,7 +4,11 @@
 
 Hands-on laboratory built with Node.js (`pg`) to compare concurrency control strategies under simultaneous bank withdrawals on the same account, measuring throughput, retries, and data integrity.
 
+## Reproducing the article
+
 Run `npm run dev -- --article` here to try all four strategies with a starting balance of 1,000, 50 requests for 50 each and a 50 ms delay. Timing ends with the last request even if monitoring is still running. Times, retries and the unprotected balance can vary.
+
+With enough money for 20 withdrawals, check both approvals and the remaining balance. With no technical failures, each protected model should yield 20 approvals, 30 refusals, a zero balance and version 21. For [unprotected withdrawals](./models/no-lock.js), did the balance fall by 50 for every approval?
 
 Use a dedicated lab database. The simulation recreates `accounts`. Integration tests (`npm test`) create and remove their own schema.
 

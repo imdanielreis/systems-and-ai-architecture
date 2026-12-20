@@ -58,6 +58,8 @@ Esses valores servem para o experimento. Em um serviço, o limite de tentativas 
 
 No [experimento do cofrinho](https://imdanielreis.dev/blog/lock-optimistic-pessimistic-no-lock-atomic-update/), 50 pessoas tentaram sacar R$ 50 de uma conta com R$ 1.000. A rodada local registrada nos prints aprovou 20 saques nas três estratégias protegidas. O otimista fez 790 retries. Sem conferir a versão nem travar a leitura, os 50 pedidos voltaram com sucesso e ainda sobraram R$ 900.
 
+Para conferir a decisão, compare a janela entre leitura e escrita no [saque sem lock](../00-concurrency-and-locks/02-pessimistic-vs-optimistic/models/no-lock.js), no [pessimista](../00-concurrency-and-locks/02-pessimistic-vs-optimistic/models/pessimistic.js) e no [otimista](../00-concurrency-and-locks/02-pessimistic-vs-optimistic/models/optimistic.js). No [atômico](../00-concurrency-and-locks/02-pessimistic-vs-optimistic/models/atomic.js), a condição e o débito estão na mesma instrução. Os 790 retries pertencem àquela rodada. O que conferimos a cada execução é se o saldo e a versão correspondem aos saques aprovados.
+
 No benchmark mudei a pergunta. **Se houver dinheiro para todo mundo, quantos pedidos cada estratégia consegue atender?**
 
 Cada conta começou com R$ 1 milhão. Rodei o PostgreSQL 16.0 em Docker e o Node.js 26.12.1 localmente. Cada rodada usou um pool novo de 20 conexões, compartilhado pelas estratégias na ordem da tabela. A sequência de contas por worker é fixa, com semente 42. O escalonamento e o sorteio do backoff variam.

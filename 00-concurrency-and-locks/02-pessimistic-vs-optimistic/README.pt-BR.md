@@ -4,7 +4,11 @@
 
 Laboratório prático em Node.js (`pg`) para comparar estratégias de controle de concorrência em saques simultâneos na mesma conta bancária, medindo latência, retries e integridade financeira.
 
+## Reproduzindo o artigo
+
 Para repetir a configuração do artigo, rode `npm run dev -- --article` nesta pasta. Cada estratégia começa com R$ 1.000, 50 pedidos de R$ 50 e pausa de 50 ms. O tempo termina com o último pedido, mesmo se o monitor ainda estiver consultando os locks. Tempos, retries e saldo sem proteção podem variar.
+
+Com saldo suficiente para 20 saques, confira quantos foram aprovados e quanto sobrou. Nos três modelos protegidos, se não houver falha técnica, espere 20 aprovações, 30 recusas, saldo zero e versão 21. No [saque sem lock](./models/no-lock.js), faça outra conta. O saldo caiu R$ 50 por saque aprovado?
 
 Use um banco de laboratório. A simulação recria `accounts`. Os testes (`npm test`) criam e removem um esquema próprio.
 
