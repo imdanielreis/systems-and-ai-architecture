@@ -24,3 +24,34 @@ export function findCycle(rows) {
   }
   return [];
 }
+
+export function snapshotGraph({
+  pids,
+  pgLocksSnapshot: rows,
+  snapshotMs,
+  access,
+}) {
+  const links = access
+    ? access.map(({ read }, i) => ({
+        pid: pids[i],
+        blocked_by: pids.filter(
+          (_, j) => i !== j && read.includes(access[j].written),
+        ),
+      }))
+    : rows
+        .filter((row) => !row.granted && pids.includes(row.pid))
+        .map(({ pid, blocked_by }) => ({
+          pid,
+          blocked_by: [
+            ...new Set(blocked_by.filter((other) => pids.includes(other))),
+          ],
+        }));
+
+  return {
+    kind: access ? "reads" : "waits",
+    pids,
+    snapshots: [
+      { elapsedMs: snapshotMs, rows, links, cycle: findCycle(links) },
+    ],
+  };
+}

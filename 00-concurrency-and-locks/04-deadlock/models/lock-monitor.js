@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import { findCycle } from "./wait-for-graph.js";
+import { findCycle } from "../../shared/wait-for-graph.js";
 
 async function snapshot(client, pids) {
   const { rows } = await client.query(

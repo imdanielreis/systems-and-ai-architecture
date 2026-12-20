@@ -9,7 +9,7 @@ import {
 import { runScenario } from "../models/postgres-account.js";
 import { runWithRetry } from "../models/retry-helper.js";
 import { transfer } from "../models/transfer-strategies.js";
-import { findCycle } from "../models/wait-for-graph.js";
+import { findCycle } from "../../shared/wait-for-graph.js";
 
 test("grafo ramificado, ciclo e sessão fora do anel", () => {
   const rows = [
