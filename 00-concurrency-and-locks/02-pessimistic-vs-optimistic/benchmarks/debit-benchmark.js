@@ -45,6 +45,7 @@ export async function runScenario({
   pool,
   name,
   strategyFn,
+  options,
   accountCount,
   thinkTimeMs,
   workers = 50,
@@ -83,7 +84,12 @@ export async function runScenario({
     accounts.map(async (ids) => {
       for (const accountId of ids) {
         const opStart = performance.now();
-        const result = await strategyFn(accountId, amount, thinkTimeMs);
+        const result = await strategyFn(pool, {
+          accountId,
+          amount,
+          thinkTimeMs,
+          ...options,
+        });
         latencies.push(performance.now() - opStart);
 
         totalRetries += result.retries;
@@ -150,7 +156,8 @@ export async function runBenchmarks(scenarios = DEFAULT_SCENARIOS) {
           ...scenario,
           pool,
           name: `${scenario.name} - ${label}`,
-          strategyFn: (id, amt, think) => fn(pool, {accountId:id, amount:amt, thinkTimeMs:think,...options}),
+          strategyFn: fn,
+          options,
         });
         report.push(metrics);
         row[label] = metrics.opsPorSeg;

@@ -38,10 +38,14 @@ export async function simulateConcurrentWithdrawals({
       const workerNum = idx + 1;
       return (async () => {
         const startMs = nowMs();
-        const opResult = await strategyFn(
-          activePool,
-          { accountId, amount:withdrawAmount, thinkTimeMs, maxRetries, lockTimeoutMs, backoff },
-        );
+        const opResult = await strategyFn(activePool, {
+          accountId,
+          amount: withdrawAmount,
+          thinkTimeMs,
+          maxRetries,
+          lockTimeoutMs,
+          backoff,
+        });
         const endMs = nowMs();
 
         return {

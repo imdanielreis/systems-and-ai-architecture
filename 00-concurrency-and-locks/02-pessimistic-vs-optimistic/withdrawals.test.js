@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createTestSchema } from "../test-schema.js";
 import account from "./models/postgres-account.js";
+import { runBenchmarks } from "./benchmarks/debit-benchmark.js";
 import database from "./infra/database-postgres.js";
 import { simulateConcurrentWithdrawals } from "./services/withdrawal-simulator.js";
 
@@ -10,7 +11,11 @@ test("só os saques aprovados alteram o saldo e a versão", async (t) => {
   for (const strategy of ["pessimistic", "optimistic", "atomic"]) {
     await t.test(strategy, async () => {
       const sim = await simulateConcurrentWithdrawals({
-        strategy, initialBalance: 125, withdrawAmount: 50, workers: 6, thinkTimeMs: 5,
+        strategy,
+        initialBalance: 125,
+        withdrawAmount: 50,
+        workers: 6,
+        thinkTimeMs: 5,
       });
 
       assert.equal(sim.approvedCount, 2);
@@ -18,7 +23,10 @@ test("só os saques aprovados alteram o saldo e a versão", async (t) => {
       assert.equal(sim.actualBalance, 25);
       assert.equal(sim.finalVersion, 3);
       assert.equal(sim.hasAnomaly, false);
-      assert.equal(sim.totalDurationMs, Math.max(...sim.workerResults.map(w => w.endMs)));
+      assert.equal(
+        sim.totalDurationMs,
+        Math.max(...sim.workerResults.map((w) => w.endMs)),
+      );
     });
   }
 });
@@ -33,11 +41,17 @@ test("o timeout cancela o saque e fica restrito à transação", async (t) => {
     await holder.query("SELECT id FROM accounts WHERE id = 1 FOR UPDATE");
     const before = await pool.query("SHOW lock_timeout");
 
-    const debit = await account.runPessimisticDebit(pool, {accountId:1,amount:50, lockTimeoutMs: 50 });
+    const debit = await account.runPessimisticDebit(pool, {
+      accountId: 1,
+      amount: 50,
+      lockTimeoutMs: 50,
+    });
     assert.equal(debit.timeout, true);
     assert.equal(debit.success, false);
     assert.deepEqual((await pool.query("SHOW lock_timeout")).rows, before.rows);
-    const { rows } = await holder.query("SELECT balance, version FROM accounts WHERE id = 1");
+    const { rows } = await holder.query(
+      "SELECT balance, version FROM accounts WHERE id = 1",
+    );
     assert.equal(Number(rows[0].balance), 100);
     assert.equal(rows[0].version, 1);
   } finally {
@@ -52,15 +66,40 @@ test("a primeira tentativa não entra na conta dos retries", async () => {
     let updates = 0;
     const pool = {
       async query(sql) {
-        if (sql.startsWith("SELECT")) return { rows: [{ balance: 100, version: updates + 1 }] };
+        if (sql.startsWith("SELECT"))
+          return { rows: [{ balance: 100, version: updates + 1 }] };
         updates++;
         return { rowCount: 0 };
       },
     };
 
-    const debit = await account.runOptimisticDebit(pool, {accountId:1,amount:50, maxRetries, backoff: true });
+    const debit = await account.runOptimisticDebit(pool, {
+      accountId: 1,
+      amount: 50,
+      maxRetries,
+      backoff: true,
+    });
     assert.equal(debit.conflict, true);
     assert.equal(debit.retries, maxRetries);
     assert.equal(updates, maxRetries + 1);
+  }
+});
+
+test("o benchmark confere os saldos e versões de cada estratégia", async (t) => {
+  await createTestSchema(t, database);
+  const report = await runBenchmarks([
+    {
+      name: "Uma conta",
+      accountCount: 1,
+      thinkTimeMs: 0,
+      workers: 3,
+      opsPerWorker: 2,
+      amount: 10,
+    },
+  ]);
+  assert.equal(report.length, 4);
+  for (const row of report) {
+    assert.equal(row.sucessos, 6);
+    assert.equal(row.saldoIntegro, true);
   }
 });
