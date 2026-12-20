@@ -8,7 +8,7 @@ Implementações de referência, benchmarks de performance e _Architecture Decis
 
 | Módulo                                                                    | Domínio                                           | Padrões & Foco Técnico                                                                                                   |
 | :------------------------------------------------------------------------ | :------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------- |
-| [`/00-concurrency-and-locks`](./00-concurrency-and-locks)                 | Concorrência & Locks em Banco de Dados            | Compatibilidade de Locks (`pg_locks`), _Intent Locks_, Pessimista (`FOR UPDATE`), Otimista (`version`), _Atomic Updates_ |
+| [`/00-concurrency-and-locks`](./00-concurrency-and-locks)                 | Concorrência & Locks em Banco de Dados            | Compatibilidade de Locks (`pg_locks`), _Intent Locks_, Pessimista (`FOR UPDATE`), Otimista (`version`), _Atomic Updates_, Write Skew, SERIALIZABLE (SSI), Deadlocks, Lock Ordering, Retry |
 | [`/01-distributed-systems-benchmark`](./01-distributed-systems-benchmark) | Sistemas Distribuídos & Confiabilidade            | _Rate Limiting_ Distribuído (Redis + Lua), Idempotência, Controle de Concorrência, Benchmarks de Latência (`p95`/`p99`)  |
 | [`/02-event-driven-resilience-poc`](./02-event-driven-resilience-poc)     | Arquitetura Orientada a Eventos & Observabilidade | _Transactional Outbox_, Kafka, _Circuit Breakers_, _Dead Letter Queues_, Tracing com OpenTelemetry                       |
 | [`/03-production-rag-pipeline`](./03-production-rag-pipeline)             | Engenharia de Dados & IA (RAG)                    | Busca Híbrida (Vetorial + BM25), _Cross-Encoder Reranking_, Isolamento Multi-Tenant, Métricas (`Recall@K`, `MRR`)        |
@@ -18,6 +18,8 @@ Implementações de referência, benchmarks de performance e _Architecture Decis
 ## Playground Interativo
 
 Este repositório conta com um playground web local (`/playground`) que descobre automaticamente todos os laboratórios com arquivo `lab.manifest.js`, permitindo ajustar parâmetros interativamente e visualizar timelines de execução e snapshots reais de locks (`pg_locks`).
+
+Nos quatro [laboratórios de concorrência](./00-concurrency-and-locks), use um banco PostgreSQL de laboratório com permissão para criar schemas. Cada execução usa um schema próprio. No grafo de espera, a seta aponta pra quem está bloqueando. No exemplo de Write Skew do lab 03, a seta de leitura aponta pra quem alterou o dado lido.
 
 ### Pré-requisitos
 

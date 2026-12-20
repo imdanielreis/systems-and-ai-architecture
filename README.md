@@ -8,7 +8,7 @@ Reference implementations, performance benchmarks, and Architecture Decision Rec
 
 | Module                                                                    | Domain                            | Key Patterns & Focus                                                                                                  |
 | :------------------------------------------------------------------------ | :-------------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
-| [`/00-concurrency-and-locks`](./00-concurrency-and-locks)                 | Database Concurrency & Locks      | Lock Compatibility (`pg_locks`), Intent Locks, Pessimistic (`FOR UPDATE`), Optimistic (`version`), Atomic Updates     |
+| [`/00-concurrency-and-locks`](./00-concurrency-and-locks)                 | Database Concurrency & Locks      | Lock Compatibility (`pg_locks`), Intent Locks, Pessimistic (`FOR UPDATE`), Optimistic (`version`), Atomic Updates, Write Skew, SERIALIZABLE (SSI), Deadlocks, Lock Ordering, Retry |
 | [`/01-distributed-systems-benchmark`](./01-distributed-systems-benchmark) | Distributed Systems & Reliability | Distributed Rate Limiting (Redis + Lua), Idempotency, Concurrency Control, Latency Benchmarks (`p95`/`p99`)           |
 | [`/02-event-driven-resilience-poc`](./02-event-driven-resilience-poc)     | Event-Driven & Observability      | Transactional Outbox, Kafka, Circuit Breakers, Dead Letter Queues, OpenTelemetry Tracing                              |
 | [`/03-production-rag-pipeline`](./03-production-rag-pipeline)             | AI Data & Retrieval               | Hybrid Search (Vector + BM25), Cross-Encoder Reranking, Multi-Tenant Isolation, Retrieval Metrics (`Recall@K`, `MRR`) |
@@ -18,6 +18,8 @@ Reference implementations, performance benchmarks, and Architecture Decision Rec
 ## Interactive Playground
 
 This repository includes a local web playground (`/playground`) that automatically discovers every lab with a `lab.manifest.js` file, lets you tweak parameters interactively, and visualizes execution timelines and live database lock snapshots (`pg_locks`).
+
+For the four [concurrency labs](./00-concurrency-and-locks), use a PostgreSQL lab database with permission to create schemas. Each run uses its own schema. In a wait-for graph, an arrow points to the blocker. In the write skew example in lab 03, a read dependency points to the transaction that changed the data the reader saw.
 
 ### Prerequisites
 
