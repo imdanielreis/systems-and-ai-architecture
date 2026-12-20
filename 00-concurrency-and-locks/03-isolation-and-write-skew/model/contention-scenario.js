@@ -2,10 +2,9 @@ import database from "../infra/database-postgres.js";
 import { sleep } from "./async-helpers.js";
 import { ISOLATION_LEVELS } from "./isolation-levels.js";
 import { runWithRetry } from "./retry-helper.js";
-import {
-  leave,
-  selectActiveProfessionalsOnShift,
-} from "./shift-repository.js";
+import { leaveByIsolation } from "./leave-by-isolation.js";
+import { lockShiftRow } from "./lock-shift.js";
+import { lockProfessionals } from "./lock-professionals.js";
 
 export function percentile(sortedValues, p) {
   if (sortedValues.length === 0) return 0;
@@ -58,11 +57,18 @@ export async function runContentionBenchmark({
   thinkTimeMs = 0,
   lockTimeoutMs = 3000,
 } = {}) {
-  if (![workers, shifts, professionalsPerShift, minOnDuty].every(
-    (n) => Number.isInteger(n) && n > 0,
-  ) || workers > 50 || shifts > workers || minOnDuty > professionalsPerShift ||
-      workers > shifts * professionalsPerShift) {
-    throw new RangeError("Confira workers (1–50), turnos, médicos por turno e mínimo.");
+  if (
+    ![workers, shifts, professionalsPerShift, minOnDuty].every(
+      (n) => Number.isInteger(n) && n > 0,
+    ) ||
+    workers > 50 ||
+    shifts > workers ||
+    minOnDuty > professionalsPerShift ||
+    workers > shifts * professionalsPerShift
+  ) {
+    throw new RangeError(
+      "Confira workers (1–50), turnos, médicos por turno e mínimo.",
+    );
   }
   const lockShift = strategy === "lock_shift";
   const isPessimistic = lockShift || strategy === "pessimistic_for_update";
@@ -74,6 +80,11 @@ export async function runContentionBenchmark({
     throw new Error(`Estratégia inválida: ${strategy}`);
   }
 
+  const leave = lockShift
+    ? lockShiftRow
+    : isPessimistic
+      ? lockProfessionals
+      : leaveByIsolation;
   const pool = database.getPool(Math.min(workers + 5, 50));
   const monitor = await database.getNewClient();
   const logs = [];
@@ -91,7 +102,8 @@ export async function runContentionBenchmark({
     const pids = new Set();
 
     const startedAt = performance.now();
-    const elapsed = () => Math.round((performance.now() - startedAt) * 100) / 100;
+    const elapsed = () =>
+      Math.round((performance.now() - startedAt) * 100) / 100;
 
     log(
       `\n[BENCHMARK · ${sqlLevel}] workers=${workers} | minOnDuty=${minOnDuty} | thinkTimeMs=${thinkTimeMs} | lockTimeoutMs=${lockTimeoutMs} | maxRetries=${isPessimistic ? 0 : maxRetries}`,
@@ -107,37 +119,14 @@ export async function runContentionBenchmark({
         const client = await pool.connect();
         pids.add(client.processID);
         try {
-          const beginSql = isPessimistic
-            ? "BEGIN ISOLATION LEVEL READ COMMITTED"
-            : `BEGIN ISOLATION LEVEL ${sqlLevel}`;
-
-          await client.query(beginSql);
-          await client.query("SELECT set_config('lock_timeout', $1, true)", [
-            `${lockTimeoutMs}ms`,
-          ]);
-
-          const activeRows = await selectActiveProfessionalsOnShift(
-            client,
-            targetShift,
-            { forUpdate: isPessimistic && !lockShift, lockShift },
-          );
-
-          if (thinkTimeMs > 0) {
-            await sleep(thinkTimeMs);
-          }
-
-          const stillActive = activeRows.some((row) => row.id === doctorId);
-          if (activeRows.length <= minOnDuty || !stillActive) {
-            await client.query("ROLLBACK");
-            return { removed: false, reason: "rule_refused" };
-          }
-
-          await leave(client, doctorId);
-          await client.query("COMMIT");
-          return { removed: true, reason: "committed" };
-        } catch (error) {
-          await client.query("ROLLBACK").catch(() => {});
-          throw error;
+          return await leave(client, {
+            strategy,
+            shiftId: targetShift,
+            doctorId,
+            minOnDuty,
+            lockTimeoutMs,
+            afterRead: thinkTimeMs ? () => sleep(thinkTimeMs) : undefined,
+          });
         } finally {
           client.release();
         }
@@ -194,7 +183,8 @@ export async function runContentionBenchmark({
           reason: error.message,
           retries: error.retries ?? 0,
           retryDelayMs: error.totalDelayMs ?? 0,
-          exceededRetries: strategy === "serializable" && error.code === "40001",
+          exceededRetries:
+            strategy === "serializable" && error.code === "40001",
           timeout: error.code === "55P03",
           errorCode: error.code ?? "ERROR",
         };
@@ -216,8 +206,10 @@ export async function runContentionBenchmark({
           [[...pids]],
         );
         const observed = rows.some((lock) => lock.mode === "SIReadLock");
-        if ((observed && !hasSIReadLock) ||
-            (observed === hasSIReadLock && rows.length > locks.length)) {
+        if (
+          (observed && !hasSIReadLock) ||
+          (observed === hasSIReadLock && rows.length > locks.length)
+        ) {
           locks = rows;
         }
         hasSIReadLock ||= observed;
@@ -235,9 +227,13 @@ export async function runContentionBenchmark({
        FROM professionals GROUP BY shift_id ORDER BY shift_id`,
     );
     const activeCount = coverage.reduce((sum, row) => sum + row.active, 0);
-    const hasAnomaly = coverage.length !== shifts || coverage.some((row) => row.active < minOnDuty);
+    const hasAnomaly =
+      coverage.length !== shifts ||
+      coverage.some((row) => row.active < minOnDuty);
 
-    const durations = workerResults.map((w) => w.durationMs).sort((a, b) => a - b);
+    const durations = workerResults
+      .map((w) => w.durationMs)
+      .sort((a, b) => a - b);
     const latencyP50Ms = percentile(durations, 50);
     const latencyP95Ms = percentile(durations, 95);
     const totalRetries = workerResults.reduce((sum, w) => sum + w.retries, 0);
@@ -312,9 +308,11 @@ export async function runContentionBenchmark({
       latencyP99Ms: percentile(durations, 99),
       initialCount: shifts * professionalsPerShift,
       coverage,
-      throughput: workers * 1000 / totalDurationMs,
+      throughput: (workers * 1000) / totalDurationMs,
       totalDelayMs: workerResults.reduce((sum, w) => sum + w.retryDelayMs, 0),
-      serializationFailures: totalRetries + workerResults.filter((w) => w.errorCode === "40001").length,
+      serializationFailures:
+        totalRetries +
+        workerResults.filter((w) => w.errorCode === "40001").length,
       hasSIReadLock,
       serializationError:
         totalRetries > 0 || exceededRetriesCount > 0
