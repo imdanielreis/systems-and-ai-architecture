@@ -1,5 +1,4 @@
 import { reject } from "./transfer-error.js";
-import { basic } from "./basic.js";
 
 export async function conditional(client, request, pause) {
   const { from, to, cents, ordered } = request;
