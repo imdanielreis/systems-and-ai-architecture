@@ -594,3 +594,27 @@ body {
     text-align: left;
   }
 }
+
+#wait-graph select[hidden] {
+  display: none;
+}
+#wait-graph .card-header {
+  flex-wrap: wrap;
+}
+
+.graph-list {
+  list-style: none;
+  padding: 0;
+  max-height: 16rem;
+  overflow: auto;
+  font: 0.88rem/1.7 var(--font-mono);
+  color: var(--accent);
+}
+
+.graph-list .in-cycle {
+  color: var(--danger);
+}
+#wait-graph p {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}

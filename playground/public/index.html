@@ -107,7 +107,15 @@
             <div class="card-header">
               <h3>Quem está esperando quem?</h3>
               <div class="field">
-                <select aria-label="Amostra do grafo de espera"></select>
+                <select
+                  class="graph-sample"
+                  aria-label="Amostra do grafo"
+                ></select>
+                <select
+                  class="graph-focus"
+                  aria-label="Sessão em espera"
+                  hidden
+                ></select>
               </div>
             </div>
             <span class="card-sub"
@@ -120,6 +128,7 @@
               aria-label="Grafo de espera"
               style="width: 100%; max-width: 560px; margin: auto"
             ></svg>
+            <ul class="graph-list"></ul>
             <p aria-live="polite"></p>
           </section>
 
