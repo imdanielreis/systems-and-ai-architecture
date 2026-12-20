@@ -1,0 +1,18 @@
+import { reject } from "./transfer-error.js";
+
+export async function basic(client, request, pause) {
+  const { from, to, cents, ordered } = request;
+  const ids = [from, to];
+  if (ordered) ids.sort((a, b) => a - b);
+
+  for (const id of ids) {
+    const delta = id === from ? -cents : cents;
+    const result = await client.query(
+      `UPDATE accounts SET balance = balance + $1::numeric / 100
+       WHERE id = $2`,
+      [delta, id],
+    );
+    if (!result.rowCount) reject("ACCOUNT_NOT_FOUND");
+    if (id === ids[0]) await pause();
+  }
+}
