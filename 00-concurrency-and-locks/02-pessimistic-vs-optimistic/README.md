@@ -16,7 +16,7 @@ The delay only makes overlapping reads more likely. To force the lost update, ho
 npm run dev -- --strategy=none --article --sync
 ```
 
-All 50 requests are approved and the balance drops once, to 950. The barrier applies only to `none`. The pool needs one connection per worker, because each transaction stays open until the last read.
+All 50 requests are approved and the balance drops once, to 950. The barrier applies only to `none`. The pool needs one connection per worker, because each transaction stays open until the last read. If a worker fails before the barrier opens or the reads take longer than 10 seconds, the simulation cancels the barrier and rolls back pending withdrawals.
 
 Use a lab database with permission to create schemas. Each run creates `accounts` in its own schema and drops the schema when it finishes. Integration tests (`npm test`) also use isolated schemas.
 

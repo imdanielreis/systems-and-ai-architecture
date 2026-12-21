@@ -8,6 +8,39 @@ import { runBenchmarks } from "./benchmarks/debit-benchmark.js";
 import database from "./infra/database-postgres.js";
 import { simulateConcurrentWithdrawals } from "./services/withdrawal-simulator.js";
 
+test("falha ao conectar cancela a barreira e desfaz os saques", { timeout: 2000 }, async (t) => {
+  await createTestSchema(t, database);
+  const pool = database.getPool(3);
+  t.after(() => pool.end());
+  const failure = new Error("conexão recusada");
+  let calls = 0;
+  const faultyPool = {
+    query: pool.query.bind(pool),
+    connect() {
+      if (++calls === 2) return Promise.reject(failure);
+      return pool.connect();
+    },
+  };
+
+  await assert.rejects(simulateConcurrentWithdrawals({
+    pool: faultyPool, strategy: "none", workers: 2, sync: true, thinkTimeMs: 0,
+  }), (error) => error === failure);
+  assert.equal(pool.idleCount, pool.totalCount);
+  const { rows } = await pool.query("SELECT balance FROM accounts WHERE id = 1");
+  assert.equal(Number(rows[0].balance), 1000);
+});
+
+test("pool pequeno interrompe o --sync sem deixar transações abertas", { timeout: 2000 }, async (t) => {
+  await createTestSchema(t, database);
+  const pool = database.getPool(1);
+  t.after(() => pool.end());
+  await assert.rejects(simulateConcurrentWithdrawals({
+    pool, strategy: "none", workers: 2, sync: true, thinkTimeMs: 0, syncTimeoutMs: 100,
+  }), /Tempo esgotado/);
+  assert.equal(pool.idleCount, pool.totalCount);
+  assert.equal(pool.waitingCount, 0);
+});
+
 test("sem lock, a barreira grava o saldo lido por todo mundo", async (t) => {
   await createTestSchema(t, database);
   const sim = await simulateConcurrentWithdrawals({

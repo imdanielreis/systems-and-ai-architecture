@@ -3,17 +3,28 @@ import postgresAccount from "../models/postgres-account.js";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function createGate(parties) {
+function createGate(parties, timeoutMs) {
   let remaining = parties;
   let open;
   const opened = new Promise((resolve) => {
     open = resolve;
   });
+  const timer = setTimeout(() => {
+    open(new Error("Tempo esgotado esperando as leituras do --sync"));
+  }, timeoutMs);
   return {
-    arrive() {
+    cancel(error) {
+      clearTimeout(timer);
+      open(error);
+    },
+    async arrive() {
       remaining -= 1;
-      if (remaining === 0) open();
-      return opened;
+      if (remaining === 0) {
+        clearTimeout(timer);
+        open();
+      }
+      const failure = await opened;
+      if (failure) throw failure;
     },
   };
 }
@@ -30,6 +41,7 @@ export async function simulateConcurrentWithdrawals({
   backoff = false,
   accountId = 1,
   sync = false,
+  syncTimeoutMs = 10000,
 } = {}) {
   const strategyFn = postgresAccount.DEBIT_STRATEGIES[strategy];
   if (!strategyFn) {
@@ -49,7 +61,7 @@ export async function simulateConcurrentWithdrawals({
     );
 
     const gate =
-      sync && strategy === "none" ? createGate(workers) : undefined;
+      sync && strategy === "none" ? createGate(workers, syncTimeoutMs) : undefined;
     const sessions = new Set();
     const workerPool = {
       async connect() {
@@ -91,7 +103,10 @@ export async function simulateConcurrentWithdrawals({
           endMs,
           ...opResult,
         };
-      })();
+      })().catch((error) => {
+        gate?.cancel(error);
+        throw error;
+      });
     });
 
     const monitorPromise = (async () => {
@@ -117,7 +132,13 @@ export async function simulateConcurrentWithdrawals({
     const [workerResults, snapshot] = await Promise.all([
       Promise.all(workerPromises),
       monitorPromise,
-    ]);
+    ]).catch(async (error) => {
+      if (gate) {
+        gate.cancel(error);
+        await Promise.allSettled([...workerPromises, monitorPromise]);
+      }
+      throw error;
+    });
 
     const totalDurationMs = Math.max(
       ...workerResults.map((worker) => worker.endMs),

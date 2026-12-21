@@ -13,7 +13,6 @@ export async function runNoLockDebit(
   { accountId, amount, thinkTimeMs = 0, gate },
 ) {
   const client = await pool.connect();
-  let joined = false;
 
   try {
     await client.query("BEGIN");
@@ -28,10 +27,7 @@ export async function runNoLockDebit(
       await sleep(thinkTimeMs);
     }
 
-    if (gate) {
-      joined = true;
-      await gate.arrive();
-    }
+    if (gate) await gate.arrive();
 
     if (!rows.length) {
       await client.query("ROLLBACK");
@@ -69,7 +65,7 @@ export async function runNoLockDebit(
       writtenBalance: newBalance,
     };
   } catch (error) {
-    if (gate && !joined) await gate.arrive();
+    gate?.cancel(error);
     await rollbackKeeping(client, error);
     throw error;
   } finally {

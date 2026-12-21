@@ -16,7 +16,7 @@ A pausa só aumenta a chance de duas leituras se cruzarem. Para forçar o lost u
 npm run dev -- --strategy=none --article --sync
 ```
 
-Os 50 pedidos aprovam e o saldo cai uma única vez, para R$ 950. A barreira vale só para `none`. O pool precisa ter uma conexão por worker, porque cada transação fica aberta até a última leitura.
+Os 50 pedidos aprovam e o saldo cai uma única vez, para R$ 950. A barreira vale só para `none`. O pool precisa ter uma conexão por worker, porque cada transação fica aberta até a última leitura. Se um worker falhar antes de a barreira abrir ou as leituras demorarem mais de 10 segundos, a simulação cancela a barreira e desfaz os saques pendentes.
 
 Use um banco de laboratório com permissão para criar schemas. Cada execução cria a tabela `accounts` no próprio schema e remove o schema ao terminar. Os testes (`npm test`) também rodam em schemas isolados.
 
