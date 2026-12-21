@@ -9,3 +9,11 @@ export function createSignal() {
 export function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
+
+export async function rollbackKeeping(client, error) {
+  try {
+    await client.query("ROLLBACK");
+  } catch (rollbackError) {
+    error.rollbackError = rollbackError;
+  }
+}

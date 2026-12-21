@@ -10,6 +10,14 @@ Run `npm run dev -- --article` here to try all four strategies with a starting b
 
 With enough money for 20 withdrawals, check both approvals and the remaining balance. With no technical failures, each protected model should yield 20 approvals, 30 refusals, a zero balance and version 21. For [unprotected withdrawals](./models/no-lock.js), did the balance fall by 50 for every approval?
 
+The delay only makes overlapping reads more likely. To force the lost update, hold every write until every read has finished:
+
+```bash
+npm run dev -- --strategy=none --article --sync
+```
+
+All 50 requests are approved and the balance drops once, to 950. The barrier applies only to `none`. The pool needs one connection per worker, because each transaction stays open until the last read.
+
 Use a lab database with permission to create schemas. Each run creates `accounts` in its own schema and drops the schema when it finishes. Integration tests (`npm test`) also use isolated schemas.
 
 ## Where to start in the code
@@ -27,8 +35,8 @@ Is worker #2 the same as T2? Compare the PIDs. A worker represents a withdrawal 
 ## Strategies Compared
 
 - **No Lock (`none`):** Demonstrates the _Lost Update_ race condition when multiple transactions read the same balance concurrently and overwrite each other.
-- **Pessimistic Locking (`pessimistic`):** Serializes access with `SELECT ... FOR UPDATE`, preventing anomalies at the cost of row-level blocking.
-- **Optimistic Locking (`optimistic`):** Uses a `version` column with compare-and-swap (`WHERE id = $2 AND version = $3`) and retries on conflict.
+- **Pessimistic Locking (`pessimistic`):** Serializes access with `SELECT ... FOR UPDATE`. The debit is `balance = balance - $1` on the row already locked.
+- **Optimistic Locking (`optimistic`):** Uses a `version` column with compare-and-swap (`WHERE id = $2 AND version = $3 AND balance >= $1`). The subtraction also stays in SQL (`balance = balance - $1`), and a changed version retries.
 - **Atomic Update (`atomic`):** Executes a single-statement conditional update (`UPDATE accounts SET balance = balance - $1, version = version + 1 WHERE id = $2 AND balance >= $1`).
 
 ## How to Run

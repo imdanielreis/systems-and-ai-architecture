@@ -1,3 +1,4 @@
+import { rollbackKeeping } from "./async-helpers.js";
 import { ISOLATION_LEVELS } from "./isolation-levels.js";
 
 export async function leaveByIsolation(client, request) {
@@ -32,7 +33,7 @@ export async function leaveByIsolation(client, request) {
     await client.query("COMMIT");
     return { removed: true, reason: "committed", seenActive };
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
+    await rollbackKeeping(client, error);
     throw error;
   }
 }

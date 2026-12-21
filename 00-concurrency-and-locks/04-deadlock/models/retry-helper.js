@@ -38,9 +38,14 @@ export async function runWithRetry(
       await client.query("COMMIT");
       return { status: "COMMITTED", retries: attempt, events, backoffMs };
     } catch (error) {
-      await client.query("ROLLBACK");
+      let rollbackError;
+      try {
+        await client.query("ROLLBACK");
+      } catch (failure) {
+        rollbackError = failure;
+      }
       const code = error.code ?? "UNKNOWN";
-      const retry = code === "40P01" && attempt < maxRetries;
+      const retry = !rollbackError && code === "40P01" && attempt < maxRetries;
       const delay = retry
         ? Math.min(
             maxDelayMs,
@@ -64,6 +69,7 @@ export async function runWithRetry(
           status,
           code,
           error: error.message,
+          rollbackError,
           retries: attempt,
           events,
           backoffMs,

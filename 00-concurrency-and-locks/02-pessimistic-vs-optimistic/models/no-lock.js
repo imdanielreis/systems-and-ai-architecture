@@ -1,10 +1,19 @@
 import { setTimeout as sleep } from "node:timers/promises";
 
+async function rollbackKeeping(client, error) {
+  try {
+    await client.query("ROLLBACK");
+  } catch (rollbackError) {
+    error.rollbackError = rollbackError;
+  }
+}
+
 export async function runNoLockDebit(
   pool,
-  { accountId, amount, thinkTimeMs = 0 },
+  { accountId, amount, thinkTimeMs = 0, gate },
 ) {
   const client = await pool.connect();
+  let joined = false;
 
   try {
     await client.query("BEGIN");
@@ -17,6 +26,21 @@ export async function runNoLockDebit(
     const currentBalance = Number(rows[0]?.balance ?? 0);
     if (thinkTimeMs > 0) {
       await sleep(thinkTimeMs);
+    }
+
+    if (gate) {
+      joined = true;
+      await gate.arrive();
+    }
+
+    if (!rows.length) {
+      await client.query("ROLLBACK");
+      return {
+        success: false,
+        retries: 0,
+        pid: client.processID,
+        reason: "Conta inexistente",
+      };
     }
 
     if (currentBalance < amount) {
@@ -45,7 +69,8 @@ export async function runNoLockDebit(
       writtenBalance: newBalance,
     };
   } catch (error) {
-    await client.query("ROLLBACK");
+    if (gate && !joined) await gate.arrive();
+    await rollbackKeeping(client, error);
     throw error;
   } finally {
     client.release();

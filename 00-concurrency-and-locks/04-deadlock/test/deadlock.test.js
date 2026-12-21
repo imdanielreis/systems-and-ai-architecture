@@ -38,6 +38,26 @@ test("o retry refaz a transação e para no limite", async () => {
   assert.equal(calls.filter((sql) => sql.startsWith("BEGIN")).length, 3);
 });
 
+test("falha no ROLLBACK preserva o 40P01 e não tenta de novo", async () => {
+  const result = await runWithRetry(
+    {
+      query: async (sql) => {
+        if (sql === "ROLLBACK") {
+          throw Object.assign(new Error("queda"), { code: "57P01" });
+        }
+      },
+    },
+    async () => {
+      throw Object.assign(new Error("deadlock"), { code: "40P01" });
+    },
+    { maxRetries: 5, maxDelayMs: 0 },
+  );
+  assert.equal(result.status, "DEADLOCK_EXHAUSTED");
+  assert.equal(result.code, "40P01");
+  assert.equal(result.retries, 0);
+  assert.equal(result.rollbackError.code, "57P01");
+});
+
 test("um CHECK diferente ou erro inesperado falha sem retry", async () => {
   for (const code of ["23514", "42P01"]) {
     const result = await runWithRetry({ query: async () => {} }, async () => {

@@ -1,3 +1,5 @@
+import { rollbackKeeping } from "./async-helpers.js";
+
 export async function lockShiftRow(client, request) {
   const { shiftId, doctorId, minOnDuty, lockTimeoutMs } = request;
   try {
@@ -33,7 +35,7 @@ export async function lockShiftRow(client, request) {
     await client.query("COMMIT");
     return { removed: true, reason: "committed", seenActive };
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => {});
+    await rollbackKeeping(client, error);
     throw error;
   }
 }

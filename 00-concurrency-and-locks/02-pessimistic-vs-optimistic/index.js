@@ -24,9 +24,10 @@ export const articleScenario = {
   thinkTimeMs: 50,
 };
 
-async function runCliSimulation(strategy, article) {
+async function runCliSimulation(strategy, article, sync) {
   const sim = await simulateConcurrentWithdrawals({
     strategy,
+    sync,
     ...(article ? articleScenario : {}),
   });
 
@@ -73,13 +74,14 @@ async function main() {
   }
 
   const article = process.argv.includes("--article");
+  const sync = process.argv.includes("--sync");
   const requestedStrategy = getStrategyFromArgs();
   const strategies = article
     ? Object.keys(postgresAccount.DEBIT_STRATEGIES)
     : ["pessimistic", "optimistic"];
 
   for (const strategy of requestedStrategy ? [requestedStrategy] : strategies) {
-    await withEnvironment(() => runCliSimulation(strategy, article));
+    await withEnvironment(() => runCliSimulation(strategy, article, sync));
   }
 }
 

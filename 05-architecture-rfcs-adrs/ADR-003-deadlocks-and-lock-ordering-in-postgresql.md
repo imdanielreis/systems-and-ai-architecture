@@ -1,4 +1,4 @@
-# ADR-004: Ordenação de locks, validação antecipada e retry em transferências no PostgreSQL
+# ADR-003: Ordenação de locks, validação antecipada e retry em transferências no PostgreSQL
 
 - **Status:** Aceito
 - **Data:** 2026-12-19

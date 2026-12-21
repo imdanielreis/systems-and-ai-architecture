@@ -3,6 +3,21 @@ import postgresAccount from "../models/postgres-account.js";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+function createGate(parties) {
+  let remaining = parties;
+  let open;
+  const opened = new Promise((resolve) => {
+    open = resolve;
+  });
+  return {
+    arrive() {
+      remaining -= 1;
+      if (remaining === 0) open();
+      return opened;
+    },
+  };
+}
+
 export async function simulateConcurrentWithdrawals({
   pool: externalPool,
   strategy = "pessimistic",
@@ -14,6 +29,7 @@ export async function simulateConcurrentWithdrawals({
   lockTimeoutMs = 3000,
   backoff = false,
   accountId = 1,
+  sync = false,
 } = {}) {
   const strategyFn = postgresAccount.DEBIT_STRATEGIES[strategy];
   if (!strategyFn) {
@@ -32,6 +48,8 @@ export async function simulateConcurrentWithdrawals({
       [accountId, initialBalance],
     );
 
+    const gate =
+      sync && strategy === "none" ? createGate(workers) : undefined;
     const sessions = new Set();
     const workerPool = {
       async connect() {
@@ -63,6 +81,7 @@ export async function simulateConcurrentWithdrawals({
           maxRetries,
           lockTimeoutMs,
           backoff,
+          gate,
         });
         const endMs = nowMs();
 

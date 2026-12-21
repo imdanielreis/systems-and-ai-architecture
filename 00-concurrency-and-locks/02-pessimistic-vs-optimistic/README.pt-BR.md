@@ -10,6 +10,14 @@ Para repetir a configuração do artigo, rode `npm run dev -- --article` nesta p
 
 Com saldo suficiente para 20 saques, confira quantos foram aprovados e quanto sobrou. Nos três modelos protegidos, se não houver falha técnica, espere 20 aprovações, 30 recusas, saldo zero e versão 21. No [saque sem lock](./models/no-lock.js), faça outra conta. O saldo caiu R$ 50 por saque aprovado?
 
+A pausa só aumenta a chance de duas leituras se cruzarem. Para forçar o lost update, segure a gravação até todo mundo ter lido:
+
+```bash
+npm run dev -- --strategy=none --article --sync
+```
+
+Os 50 pedidos aprovam e o saldo cai uma única vez, para R$ 950. A barreira vale só para `none`. O pool precisa ter uma conexão por worker, porque cada transação fica aberta até a última leitura.
+
 Use um banco de laboratório com permissão para criar schemas. Cada execução cria a tabela `accounts` no próprio schema e remove o schema ao terminar. Os testes (`npm test`) também rodam em schemas isolados.
 
 ## Por onde começar no código
@@ -27,8 +35,8 @@ O worker #2 é o T2? Compare os PIDs. O worker representa o pedido de saque. O T
 ## Estratégias Comparadas
 
 - **Sem Lock (`none`):** Demonstra a condição de corrida (_Lost Update_) quando múltiplas transações leem o mesmo saldo simultaneamente e sobrescrevem umas às outras.
-- **Lock Pessimista (`pessimistic`):** Serializa o acesso com `SELECT ... FOR UPDATE`, evitando anomalias ao custo de bloqueio em nível de linha.
-- **Lock Otimista (`optimistic`):** Utiliza coluna `version` com _compare-and-swap_ (`WHERE id = $2 AND version = $3`) e retentativas em caso de conflito.
+- **Lock Pessimista (`pessimistic`):** Serializa o acesso com `SELECT ... FOR UPDATE`. O débito é `balance = balance - $1` na linha já travada.
+- **Lock Otimista (`optimistic`):** Utiliza coluna `version` com _compare-and-swap_ (`WHERE id = $2 AND version = $3 AND balance >= $1`). A conta também fica no SQL (`balance = balance - $1`), com retentativa se a versão mudou.
 - **Update Atômico (`atomic`):** Executa atualização condicional em uma única instrução (`UPDATE accounts SET balance = balance - $1, version = version + 1 WHERE id = $2 AND balance >= $1`).
 
 ## Como Executar

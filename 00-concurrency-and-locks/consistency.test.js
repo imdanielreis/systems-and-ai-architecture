@@ -18,7 +18,7 @@ const docs = "../05-architecture-rfcs-adrs/";
 const adrs = [
   docs + "ADR-001-concurrency-control-account-balances.md",
   docs + "ADR-002-write-skew-and-isolation-levels.md",
-  docs + "ADR-004-deadlocks-and-lock-ordering-in-postgresql.md",
+  docs + "ADR-003-deadlocks-and-lock-ordering-in-postgresql.md",
 ];
 const labs = [locks, debit, shift, pix];
 const roster = JSON.parse(read(shift.id + "/docs/benchmark.json"));
@@ -178,7 +178,7 @@ test("o ADR-002 usa os p95 medidos por turno e pausa", () => {
   }
 });
 
-test("os cinco Pix e os percentis do ADR-004 batem com a medição", () => {
+test("os cinco Pix e os percentis do ADR-003 batem com a medição", () => {
   assert.deepEqual(stress, transfers.requests);
   for (const [id, label] of variants) {
     const r = measured(id);

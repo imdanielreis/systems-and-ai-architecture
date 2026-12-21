@@ -15,8 +15,16 @@ export async function runOptimisticDebit(
       [accountId],
     );
 
-    const currentBalance = Number(rows[0]?.balance ?? 0);
-    const currentVersion = Number(rows[0]?.version);
+    if (!rows.length) {
+      return {
+        success: false,
+        retries,
+        reason: "Conta inexistente",
+      };
+    }
+
+    const currentBalance = Number(rows[0].balance);
+    const currentVersion = Number(rows[0].version);
 
     if (currentBalance < amount) {
       return {
@@ -32,24 +40,25 @@ export async function runOptimisticDebit(
       await sleep(thinkTimeMs);
     }
 
-    const newBalance = currentBalance - amount;
-    const { rowCount } = await pool.query(
+    const written = await pool.query(
       `UPDATE accounts
-          SET balance = $1,
+          SET balance = balance - $1,
               version = version + 1
         WHERE id = $2
-          AND version = $3`,
-      [newBalance, accountId, currentVersion],
+          AND version = $3
+          AND balance >= $1
+        RETURNING balance, version`,
+      [amount, accountId, currentVersion],
     );
 
-    if (rowCount === 1) {
+    if (written.rowCount === 1) {
       return {
         success: true,
         retries,
         readBalance: currentBalance,
-        writtenBalance: newBalance,
+        writtenBalance: Number(written.rows[0].balance),
         previousVersion: currentVersion,
-        version: currentVersion + 1,
+        version: Number(written.rows[0].version),
       };
     }
   }

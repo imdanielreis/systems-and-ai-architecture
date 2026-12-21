@@ -8,6 +8,23 @@ import { runBenchmarks } from "./benchmarks/debit-benchmark.js";
 import database from "./infra/database-postgres.js";
 import { simulateConcurrentWithdrawals } from "./services/withdrawal-simulator.js";
 
+test("sem lock, a barreira grava o saldo lido por todo mundo", async (t) => {
+  await createTestSchema(t, database);
+  const sim = await simulateConcurrentWithdrawals({
+    strategy: "none",
+    initialBalance: 100,
+    withdrawAmount: 50,
+    workers: 6,
+    thinkTimeMs: 0,
+    sync: true,
+  });
+
+  assert.equal(sim.approvedCount, 6);
+  assert.equal(sim.actualBalance, 50);
+  assert.equal(sim.finalVersion, 1);
+  assert.equal(sim.hasAnomaly, true);
+});
+
 test("só os saques aprovados alteram o saldo e a versão", async (t) => {
   await createTestSchema(t, database);
   for (const strategy of ["pessimistic", "optimistic", "atomic"]) {
