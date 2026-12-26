@@ -4,6 +4,7 @@ import postgresAccount from "./model/postgres-account.js";
 
 export default {
   id: "03-isolation-and-write-skew",
+  articleUrl: "https://imdanielreis.dev/blog/write-skew-isolation-levels-explained/",
   module: "00 · Concurrency & Locks",
   title: "03 · Níveis de Isolamento e Write Skew",
   description:

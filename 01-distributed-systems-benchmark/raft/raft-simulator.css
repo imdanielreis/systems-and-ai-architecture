@@ -1,0 +1,654 @@
+.raft-sim {
+  --rs-bg: #ffffff;
+  --rs-surface: #f8fafc;
+  --rs-surface-2: #f1f5f9;
+  --rs-border: #e2e8f0;
+  --rs-border-strong: #cbd5e1;
+  --rs-text: #0f172a;
+  --rs-text-muted: #475569;
+  --rs-text-subtle: #64748b;
+  --rs-primary: #2563eb;
+  --rs-primary-soft: #eff6ff;
+  --rs-emerald: #059669;
+  --rs-emerald-soft: #ecfdf5;
+  --rs-emerald-border: #a7f3d0;
+  --rs-amber: #d97706;
+  --rs-amber-soft: #fffbeb;
+  --rs-amber-border: #fcd34d;
+  --rs-red: #dc2626;
+  --rs-red-soft: #fef2f2;
+  --rs-red-border: #fecaca;
+  --rs-node-bg: #ffffff;
+  --rs-cable: #cbd5e1;
+  --rs-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.14);
+
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  color: var(--rs-text);
+  background: var(--rs-bg);
+  border: 1px solid var(--rs-border);
+  border-radius: 14px;
+  box-shadow: var(--rs-shadow);
+  width: min(1080px, calc(100vw - 2rem));
+  max-width: none;
+  margin: 2rem 0 2rem 50%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  overflow: visible;
+  position: relative;
+  line-height: 1.4;
+  font-size: 13px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .raft-sim:not([data-theme="light"]) {
+    --rs-bg: #0f172a;
+    --rs-surface: #1e293b;
+    --rs-surface-2: #0b1220;
+    --rs-border: #334155;
+    --rs-border-strong: #475569;
+    --rs-text: #f1f5f9;
+    --rs-text-muted: #cbd5e1;
+    --rs-text-subtle: #94a3b8;
+    --rs-primary: #60a5fa;
+    --rs-primary-soft: rgba(59, 130, 246, 0.16);
+    --rs-emerald: #34d399;
+    --rs-emerald-soft: rgba(16, 185, 129, 0.14);
+    --rs-emerald-border: rgba(52, 211, 153, 0.4);
+    --rs-amber: #fbbf24;
+    --rs-amber-soft: rgba(245, 158, 11, 0.14);
+    --rs-amber-border: rgba(251, 191, 36, 0.42);
+    --rs-red: #f87171;
+    --rs-red-soft: rgba(239, 68, 68, 0.14);
+    --rs-red-border: rgba(248, 113, 113, 0.42);
+    --rs-node-bg: #1e293b;
+    --rs-cable: #475569;
+    --rs-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+  }
+}
+
+html.dark .raft-sim,
+[data-theme="dark"] .raft-sim,
+.raft-sim[data-theme="dark"] {
+  --rs-bg: #0f172a;
+  --rs-surface: #1e293b;
+  --rs-surface-2: #0b1220;
+  --rs-border: #334155;
+  --rs-border-strong: #475569;
+  --rs-text: #f1f5f9;
+  --rs-text-muted: #cbd5e1;
+  --rs-text-subtle: #94a3b8;
+  --rs-primary: #60a5fa;
+  --rs-primary-soft: rgba(59, 130, 246, 0.16);
+  --rs-emerald: #34d399;
+  --rs-emerald-soft: rgba(16, 185, 129, 0.14);
+  --rs-emerald-border: rgba(52, 211, 153, 0.4);
+  --rs-amber: #fbbf24;
+  --rs-amber-soft: rgba(245, 158, 11, 0.14);
+  --rs-amber-border: rgba(251, 191, 36, 0.42);
+  --rs-red: #f87171;
+  --rs-red-soft: rgba(239, 68, 68, 0.14);
+  --rs-red-border: rgba(248, 113, 113, 0.42);
+  --rs-node-bg: #1e293b;
+  --rs-cable: #475569;
+  --rs-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+}
+
+.raft-sim *,
+.raft-sim *::before,
+.raft-sim *::after {
+  box-sizing: border-box;
+}
+
+.raft-sim button,
+.raft-sim input,
+.raft-sim select {
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--rs-text);
+  margin: 0;
+}
+
+.raft-sim-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--rs-border);
+  background: var(--rs-surface);
+  border-radius: 14px 14px 0 0;
+}
+
+.raft-sim-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.raft-sim-tab {
+  appearance: none;
+  border: 1px solid var(--rs-border);
+  background: var(--rs-bg);
+  color: var(--rs-text-muted);
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s,
+    color 0.15s;
+}
+
+.raft-sim-tab:hover {
+  border-color: var(--rs-border-strong);
+  color: var(--rs-text);
+}
+
+.raft-sim-tab.is-active {
+  background: var(--rs-primary-soft);
+  border-color: var(--rs-primary);
+  color: var(--rs-primary);
+}
+
+.raft-sim-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--rs-text-muted);
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px dashed var(--rs-border-strong);
+  background: var(--rs-bg);
+  cursor: pointer;
+  user-select: none;
+}
+
+.raft-sim-toggle.is-on {
+  border-style: solid;
+  border-color: var(--rs-amber);
+  background: var(--rs-amber-soft);
+  color: var(--rs-amber);
+}
+
+.raft-sim-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.raft-sim-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 12px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.raft-sim-badge.is-quorum {
+  background: var(--rs-primary-soft);
+  color: var(--rs-primary);
+  border-color: color-mix(in srgb, var(--rs-primary) 30%, transparent);
+}
+
+.raft-sim-badge.is-ok {
+  background: var(--rs-emerald-soft);
+  color: var(--rs-emerald);
+  border-color: var(--rs-emerald-border);
+}
+
+.raft-sim-badge.is-fail {
+  background: var(--rs-red-soft);
+  color: var(--rs-red);
+  border-color: var(--rs-red-border);
+}
+
+.raft-sim-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  min-height: 460px;
+}
+
+.raft-sim-canvas-wrap {
+  position: relative;
+  padding: 12px;
+  background:
+    radial-gradient(
+        circle,
+        color-mix(in srgb, var(--rs-border-strong) 45%, transparent) 1px,
+        transparent 1px
+      )
+      0 0 / 22px 22px,
+    var(--rs-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.raft-sim-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  max-height: 460px;
+  user-select: none;
+}
+
+.raft-sim-node-group {
+  cursor: pointer;
+}
+
+.raft-sim-node-group:hover .rs-node-circle {
+  filter: brightness(0.97);
+}
+
+.raft-sim-hint {
+  position: absolute;
+  left: 14px;
+  bottom: 8px;
+  font-size: 11px;
+  color: var(--rs-text-subtle);
+  pointer-events: none;
+}
+
+.raft-sim-sidebar {
+  border-left: 1px solid var(--rs-border);
+  background: var(--rs-surface);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: 484px;
+}
+
+.raft-sim-side-block {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--rs-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.raft-sim-side-block.is-grow {
+  flex: 1;
+  overflow: hidden;
+}
+
+.raft-sim-side-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--rs-text-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.raft-sim-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 215px;
+  padding-right: 2px;
+}
+
+.raft-sim-results {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 120px;
+}
+
+.raft-sim-event {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.35;
+  padding: 5px 7px;
+  border-radius: 7px;
+  background: var(--rs-bg);
+  border: 1px solid var(--rs-border);
+}
+
+.raft-sim-event-tick {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--rs-text-subtle);
+}
+
+.raft-sim-event.is-leader {
+  border-left: 3px solid var(--rs-amber);
+}
+.raft-sim-event.is-commit {
+  border-left: 3px solid var(--rs-emerald);
+}
+.raft-sim-event.is-drop,
+.raft-sim-event.is-partition {
+  border-left: 3px solid var(--rs-red);
+}
+.raft-sim-event.is-election,
+.raft-sim-event.is-vote {
+  border-left: 3px solid var(--rs-primary);
+}
+.raft-sim-event.is-read {
+  border-left: 3px solid #7c3aed;
+}
+
+.raft-sim-result {
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  border: 1px solid var(--rs-border);
+  background: var(--rs-bg);
+}
+
+.raft-sim-result strong {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.raft-sim-result.is-ok {
+  border-color: var(--rs-emerald-border);
+  background: var(--rs-emerald-soft);
+}
+
+.raft-sim-result.is-stale,
+.raft-sim-result.is-rejected,
+.raft-sim-result.is-dropped {
+  border-color: var(--rs-red-border);
+  background: var(--rs-red-soft);
+}
+
+.raft-sim-result.is-pending,
+.raft-sim-result.is-unavailable {
+  border-color: var(--rs-amber-border);
+  background: var(--rs-amber-soft);
+}
+
+.raft-sim-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  font-size: 11.5px;
+  color: var(--rs-text-muted);
+}
+
+.raft-sim-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rs-swatch-solid {
+  width: 14px;
+  height: 11px;
+  border-radius: 3px;
+  background: var(--rs-emerald-soft);
+  border: 1.5px solid var(--rs-emerald);
+  display: inline-block;
+}
+
+.rs-swatch-draft {
+  width: 14px;
+  height: 11px;
+  border-radius: 3px;
+  background: var(--rs-amber-soft);
+  border: 1.5px dashed var(--rs-amber);
+  display: inline-block;
+}
+
+.rs-swatch-ring {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2.5px solid var(--rs-border-strong);
+  border-top-color: var(--rs-amber);
+  display: inline-block;
+}
+
+.raft-sim-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--rs-border);
+  background: var(--rs-surface);
+  border-radius: 0 0 14px 14px;
+  position: relative;
+}
+
+.raft-sim-controls,
+.raft-sim-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.raft-sim-btn {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid var(--rs-border-strong);
+  background: var(--rs-bg);
+  color: var(--rs-text);
+  padding: 6px 11px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    transform 0.08s;
+}
+
+.raft-sim-btn:hover:not(:disabled) {
+  background: var(--rs-surface-2);
+}
+
+.raft-sim-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.raft-sim-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.raft-sim-btn.is-primary {
+  background: var(--rs-text);
+  color: var(--rs-bg);
+  border-color: var(--rs-text);
+}
+
+.raft-sim-btn.is-primary:hover:not(:disabled) {
+  opacity: 0.9;
+  background: var(--rs-text);
+}
+
+.raft-sim-btn.is-emerald {
+  background: var(--rs-emerald-soft);
+  border-color: var(--rs-emerald);
+  color: var(--rs-emerald);
+}
+
+.raft-sim-btn.is-amber {
+  background: var(--rs-amber-soft);
+  border-color: var(--rs-amber);
+  color: var(--rs-amber);
+}
+
+.raft-sim-btn.is-danger {
+  background: var(--rs-red-soft);
+  border-color: var(--rs-red);
+  color: var(--rs-red);
+}
+
+.raft-sim-tick {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 700;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: var(--rs-surface-2);
+  color: var(--rs-text);
+  border: 1px solid var(--rs-border);
+  min-width: 72px;
+  text-align: center;
+}
+
+.raft-sim-select {
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--rs-border-strong);
+  background: var(--rs-bg);
+  color: var(--rs-text);
+  font-weight: 600;
+}
+
+.raft-sim-popover {
+  position: absolute;
+  right: 16px;
+  bottom: calc(100% + 10px);
+  width: 286px;
+  background: var(--rs-bg);
+  border: 1px solid var(--rs-border-strong);
+  border-radius: 12px;
+  padding: 12px;
+  box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.25);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.raft-sim-popover[hidden] {
+  display: none;
+}
+
+.raft-sim-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.raft-sim-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--rs-text-muted);
+}
+
+.raft-sim-field input,
+.raft-sim-field select {
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--rs-border-strong);
+  background: var(--rs-surface);
+  color: var(--rs-text);
+}
+
+.raft-sim-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.raft-sim-chip {
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--rs-border-strong);
+  background: var(--rs-surface);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.raft-sim-chip.is-selected {
+  border-color: var(--rs-primary);
+  background: var(--rs-primary-soft);
+  color: var(--rs-primary);
+}
+
+.raft-sim-segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--rs-surface-2);
+  border: 1px solid var(--rs-border);
+}
+
+.raft-sim-segmented button {
+  padding: 5px 8px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--rs-text-muted);
+}
+
+.raft-sim-segmented button.is-selected {
+  background: var(--rs-bg);
+  color: var(--rs-text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.raft-sim-empty {
+  color: var(--rs-text-subtle);
+  font-size: 11.5px;
+  font-style: italic;
+}
+
+@media (max-width: 900px) {
+  .raft-sim {
+    width: 100%;
+    margin: 1.5rem 0;
+    transform: none;
+  }
+
+  .raft-sim-body {
+    grid-template-columns: 1fr;
+  }
+
+  .raft-sim-sidebar {
+    border-left: none;
+    border-top: 1px solid var(--rs-border);
+    max-height: none;
+  }
+
+  .raft-sim-popover {
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+}

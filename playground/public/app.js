@@ -12,6 +12,7 @@ const el = {
   labModule: document.getElementById("lab-module"),
   labPath: document.getElementById("lab-path"),
   labTitle: document.getElementById("lab-title"),
+  labArticle: document.getElementById("lab-article"),
   labDescription: document.getElementById("lab-description"),
   form: document.getElementById("experiment-form"),
   resetBtn: document.getElementById("reset-defaults-btn"),
@@ -135,7 +136,10 @@ function renderForm(lab) {
   }
 }
 
-function selectLab(labId) {
+let unmountLab;
+let selection = 0;
+
+async function selectLab(labId) {
   const lab = state.labs.find((l) => l.id === labId) || state.labs[0];
   if (!lab) return;
 
@@ -146,12 +150,37 @@ function selectLab(labId) {
   el.labPath.textContent = lab.relativePath || "";
   el.labTitle.textContent = lab.title;
   el.labDescription.textContent = lab.description;
+  const published = lab.articleUrl && !lab.articlePending;
+  document.getElementById("article-pending").classList.toggle("hidden", !lab.articlePending);
+  el.labArticle.classList.toggle("hidden", !published);
+  if (published) {
+    el.labArticle.href = lab.articleUrl;
+    el.labArticle.setAttribute("aria-label", `Ler artigo sobre ${lab.title} (nova aba)`);
+  } else {
+    el.labArticle.removeAttribute("href");
+    el.labArticle.removeAttribute("aria-label");
+  }
 
   el.errorBanner.classList.add("hidden");
   el.resultsArea.classList.add("hidden");
 
   renderSidebar();
-  renderForm(lab);
+  const current = ++selection;
+  unmountLab?.();
+  unmountLab = null;
+  const container = document.getElementById("browser-lab");
+  const interactive = Boolean(lab.browserFiles);
+  document.querySelector(".config-card").classList.toggle("hidden", interactive);
+  container.classList.toggle("hidden", !interactive);
+  if (!interactive) return renderForm(lab);
+
+  container.textContent = "Carregando simulador...";
+  try {
+    const mod = await import(`/labs/${encodeURIComponent(lab.id)}/index.js`);
+    if (current === selection) unmountLab = mod.mount(container);
+  } catch (err) {
+    if (current === selection) container.textContent = `Erro ao abrir simulador: ${err.message}`;
+  }
 }
 
 function renderResults(result) {
@@ -270,7 +299,7 @@ el.form.addEventListener("submit", async (e) => {
       throw new Error(data.error || "Falha ao executar laboratório");
     }
 
-    renderResults(data.result);
+    if (state.activeLab.id === data.labId) renderResults(data.result);
   } catch (err) {
     el.errorBanner.textContent = `Erro: ${err.message}`;
     el.errorBanner.classList.remove("hidden");
@@ -285,7 +314,7 @@ el.resetBtn.addEventListener("click", () => {
 });
 
 async function init() {
-  await checkHealth();
+  void checkHealth();
   const res = await fetch("/api/labs");
   const data = await res.json();
   state.labs = data.labs || [];

@@ -49,6 +49,7 @@ function formatWorkerView(strategy, w) {
 
 export default {
   id: "02-pessimistic-vs-optimistic",
+  articleUrl: "https://imdanielreis.dev/blog/lock-optimistic-pessimistic-no-lock-atomic-update/",
   module: "00 · Concurrency & Locks",
   title:
     "02 · Saques Concorrentes: Sem Lock vs. Pessimista vs. Otimista vs. Atômico",

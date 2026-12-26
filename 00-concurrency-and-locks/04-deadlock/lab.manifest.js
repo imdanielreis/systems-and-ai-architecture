@@ -3,6 +3,7 @@ import { scenarios } from "./models/scenarios.js";
 
 export default {
   id: "04-deadlock",
+  articleUrl: "https://imdanielreis.dev/blog/deadlocks-lock-ordering-explained/",
   module: "00 · Concurrency & Locks",
   title: "04 · Deadlocks e ordenação de locks",
   description:

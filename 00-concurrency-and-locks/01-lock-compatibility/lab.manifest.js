@@ -4,6 +4,7 @@ import postgresAccount from "./models/postgres-account.js";
 
 export default {
   id: "01-lock-compatibility",
+  articleUrl: "https://imdanielreis.dev/blog/postgresql-lock-queue-explained/",
   module: "00 · Concurrency & Locks",
   title: "01 · Fila de Espera e Compatibilidade de Locks",
   description:

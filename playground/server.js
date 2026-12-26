@@ -91,7 +91,7 @@ async function loadLabs() {
     const fileUrl = `${pathToFileURL(filePath).href}?t=${Date.now()}`;
     const mod = await import(fileUrl);
     const manifest = mod.default;
-    if (!manifest || !manifest.id || typeof manifest.run !== "function") {
+    if (!manifest || !manifest.id || (typeof manifest.run !== "function" && !manifest.browserFiles?.includes("index.js"))) {
       console.warn(`[playground] Manifesto inválido ignorado: ${filePath}`);
       continue;
     }
@@ -172,6 +172,19 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { labs: serialized });
     }
 
+    // Cada laboratório publica somente os arquivos declarados no manifesto.
+    const asset = pathname.match(/^\/labs\/([\w-]+)\/([\w-]+\.(?:js|css))$/);
+    if (req.method === "GET" && asset) {
+      const [, id, file] = asset;
+      const lab = (await loadLabs()).get(id);
+      if (!lab?.browserFiles?.includes(file)) {
+        return sendJson(res, 404, { error: "Arquivo não encontrado" });
+      }
+      const content = await fsp.readFile(path.join(REPO_ROOT, lab.relativePath, file));
+      res.writeHead(200, { "Content-Type": MIME_TYPES[path.extname(file)] });
+      return res.end(content);
+    }
+
     // API: Healthcheck do PostgreSQL
     if (req.method === "GET" && pathname === "/api/health") {
       const { rows } = await pool.query("SELECT version() AS pg_version");
@@ -190,6 +203,9 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
+      if (!lab.run) {
+        return sendJson(res, 405, { error: "Este laboratório roda no navegador." });
+      }
       const rawParams = await readJsonBody(req);
       const params = sanitizeParams(lab.inputs, rawParams);
       const result = await lab.run(params, { pool });
