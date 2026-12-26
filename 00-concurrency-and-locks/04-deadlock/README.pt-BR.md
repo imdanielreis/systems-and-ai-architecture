@@ -1,30 +1,47 @@
 # 04 · Deadlock no PostgreSQL
+> Português (Brasil) · [English](./README.md)
 
-Alice manda um Pix pro Bruno. Bruno manda outro pra Alice. Se cada um começar travando a própria conta, quem consegue terminar?
+Alice manda um Pix pro Bruno. Bruno manda outro pra Alice. Cada um trava a própria conta e precisa da conta do outro pra terminar. **Quem solta o primeiro lock?**
 
-## Por onde começar no código
+No [artigo sobre deadlocks](https://imdanielreis.dev/blog/deadlocks-lock-ordering-explained/), a gente acompanha o impasse. Aqui você provoca o ciclo no PostgreSQL, muda a ordem dos locks e confere quais Pix chegaram ao extrato.
 
-Comece pelo [Pix com dois UPDATEs](./models/basic.js) do 1A. Se Alice envia dinheiro pro Bruno, dá pra atualizar a conta do Bruno primeiro? Compare os IDs no 1A e no 1B em [scenarios.js](./models/scenarios.js). A ordem dos locks muda. Quem paga e quem recebe continua igual.
+## Veja o ciclo no playground
 
-No [UPDATE condicional](./models/conditional.js), olhe o `WHERE`. Depois compare [dois SELECTs](./models/separate.js) com [um SELECT ordenado](./models/single.js). Em que momento cada Pix já travou as duas contas?
-
-Cada modelo chama [runWithRetry](./models/retry-helper.js). É ali que a transação começa, termina e, em caso de `40P01`, pode ser refeita desde o início.
-
-## Como rodar
-
-Na raiz do projeto, configure o `.env.development` e suba o PostgreSQL do laboratório. Use um banco de testes com permissão para criar schemas. Cada execução cria um schema exclusivo, prepara os dados e remove o schema ao encerrar normalmente. O saldo inicial é R$ 100 por conta. Os valores de entrada dos workers e a reconciliação usam **centavos inteiros**.
+Use Node.js 22 ou mais recente, npm e Docker Compose v2. Na raiz do repositório, confira se `.env.development` aponta para o banco de testes. Verifique `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD` e `POSTGRES_DB`. O usuário precisa poder criar schemas. Cada execução cria um schema exclusivo e o remove ao terminar normalmente.
 
 ```bash
-docker compose up -d postgres
-npm install
+npm ci
+docker compose up -d --wait postgres
+npm run playground
+```
+
+Abra [Deadlocks e ordenação de locks](http://localhost:3000/#04-deadlock). Se alterou `PLAYGROUND_PORT`, ajuste a porta. Execute **1A**, depois **1B** e **1C**. Mantenha os demais parâmetros iguais.
+
+| Cenário | O que muda | O que aconteceu na [execução registrada](./docs/scenarios.log) |
+| --- | --- | --- |
+| 1A | Cada Pix trava primeiro a conta de origem | 1 deadlock, 1 retry e 2 commits em 1.301 ms |
+| 1B | Ambos começam pela conta de menor ID | 2 commits em 209 ms, sem deadlock |
+| 1C | Mesma inversão do 1A, sem retry | 1 commit e 1 pedido com `DEADLOCK_EXHAUSTED` |
+
+Reparou que o **1C deu OK**? O laboratório esperava que um pedido falhasse. Veja `statuses` pra saber quem terminou e `reconciled` pra conferir se os saldos batem com os commits. Os tempos são daquela rodada, medidos em `totalTimeMs`. No artigo, outra execução de 1A e 1B levou 1.303 ms e 253 ms.
+
+Agora rode **5A** e procure uma amostra com três sessões esperando. Siga a seta contínua de quem espera até quem bloqueia. Alice e Bruno fecham o ciclo vermelho. A seta da Karla fica azul. Ela está esperando, mas ninguém no ciclo precisa de um lock dela. Compare com a tabela de locks da mesma amostra.
+
+## Rode pelo terminal
+
+Com o PostgreSQL ligado, abra outro terminal na raiz. O primeiro comando `dev` roda só o trio inicial. O último roda os 18 cenários.
+
+```bash
 cd 00-concurrency-and-locks/04-deadlock
 npm ci
-npm test
 npm run dev -- 1A 1B 1C
+npm test
 npm run dev
 ```
 
-No playground, rode `npm run playground` na raiz e abra [localhost:3000](http://localhost:3000). Escolha **04 · Deadlocks e ordenação de locks**. No cenário 5A, selecione uma amostra com três sessões esperando. A seta contínua aponta pra quem bloqueia. No 5A, o caminho vermelho liga Bruno e Alice. A seta da Karla fica azul porque ela espera fora do ciclo. Confira a tabela de locks daquela mesma amostra.
+Cada conta começa com R$ 100. Os workers recebem os valores em centavos inteiros e a reconciliação usa a mesma unidade.
+
+## Reproduzindo o artigo
 
 | Cenário      | O que investigar                                                                |
 | ------------ | ------------------------------------------------------------------------------- |
@@ -41,23 +58,23 @@ A suíte assume PostgreSQL 16 com `deadlock_timeout = 1s`. A barreira sincroniza
 
 `OK` indica que o experimento reproduziu o comportamento esperado, inclusive uma falha intencional. `INCONCLUSIVE` indica que faltou evidência. `FAILED` indica resultado inesperado ou violação da integridade. Os dois últimos geram código de saída 1. Confira os status de cada pedido.
 
-## Reproduzindo o artigo
+## Por onde começar no código
 
-| O que quero ver                                            | Cenários       | Onde olhar                                     |
-| ---------------------------------------------------------- | -------------- | ---------------------------------------------- |
-| Alice e Bruno disputando as contas                         | 1A, 1B, 1C     | [Dois UPDATEs](models/basic.js)                |
-| Os cinco Pix da Karla, da Alice e do Bruno                 | 2A, 2B, 2C     | [UPDATE condicional](models/conditional.js)    |
-| A pausa entre um lock e outro                              | 3A, 3B         | [Dois SELECTs](models/separate.js)             |
-| A pausa com as duas contas travadas e a validação do saldo | 4A, 4B, 4C, 4D | [Uma consulta ordenada](models/single.js)      |
-| Karla esperando fora do ciclo                              | 5A             | [Terceira conexão](models/postgres-account.js) |
-| Pares independentes e conta disputada                      | 5B, 7A, 7B     | [Pares de contas](models/scenarios.js)         |
-| Qual relógio dispara primeiro                              | 6A, 6B         | [Timeout e retry](models/retry-helper.js)      |
+Comece pelo [Pix com dois UPDATEs](./models/basic.js) do 1A. Se Alice envia dinheiro pro Bruno, dá pra atualizar a conta do Bruno primeiro? Compare os IDs no 1A e no 1B em [scenarios.js](./models/scenarios.js). A ordem dos locks muda. Quem paga e quem recebe continua igual.
 
-Os 1.303 ms e 253 ms vieram de 1A e 1B. No 1A a barreira espera cada Pix travar sua primeira conta. No 1B ambos começam pela conta 1 e a barreira fica desligada. Se o primeiro esperasse o segundo pegar a mesma chave, como ele ia conseguir terminar?
+No [UPDATE condicional](./models/conditional.js), olhe o `WHERE`. Depois compare [dois SELECTs](./models/separate.js) com [um SELECT ordenado](./models/single.js). Em que momento cada Pix já travou as duas contas?
+
+Cada modelo chama [runWithRetry](./models/retry-helper.js). É ali que a transação começa, termina e, em caso de `40P01`, pode ser refeita desde o início.
+
+No 1A, a barreira espera cada Pix travar sua primeira conta. No 1B, ambos começam pela conta 1 e a barreira fica desligada. Se o primeiro esperasse o segundo pegar a mesma chave, como ele ia conseguir terminar?
+
+O [executor dos lotes](./models/postgres-account.js) coordena as sessões e o observador.
 
 O [log original](deadlock-evidence.log) chama o 2C de `UPDATE direto`. Para repetir o cenário hoje, use o `UPDATE` condicional do 2C, sem ordenar e sem retry. A quantidade de abortos pode mudar.
 
 ## Benchmark
+
+Na pasta do laboratório de deadlock, rode o comando abaixo.
 
 ```bash
 npm run --silent benchmark -- 30 5 3 100 5 0 > minha-rodada.json

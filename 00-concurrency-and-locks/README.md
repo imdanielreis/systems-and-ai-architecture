@@ -1,24 +1,26 @@
-# 00 · Concorrência e locks
+# 00 · Concurrency and locks
 
-Escolha uma pergunta e abra o código. Depois, rode o cenário pelo README do laboratório e compare o resultado com o que você esperava.
+> English · [Português (Brasil)](./README.pt-BR.md)
 
-| Laboratório                                          | Pergunta                                                              | Onde começar                                                                                                                                                                                                                                                   |
-| ---------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [01](./01-lock-compatibility/README.pt-BR.md)        | Por que um INSERT espera e o outro passa?                             | [insert-keys](./01-lock-compatibility/models/insert-keys.js), [update-row](./01-lock-compatibility/models/update-row.js)                                                                                                                                       |
-| [02](./02-pessimistic-vs-optimistic/README.pt-BR.md) | Dois saques foram aprovados. Por que o saldo só caiu uma vez?         | [no-lock](./02-pessimistic-vs-optimistic/models/no-lock.js), [pessimistic](./02-pessimistic-vs-optimistic/models/pessimistic.js), [optimistic](./02-pessimistic-vs-optimistic/models/optimistic.js), [atomic](./02-pessimistic-vs-optimistic/models/atomic.js) |
-| [03](./03-isolation-and-write-skew/README.pt-BR.md)  | Se cada médico atualizou a própria linha, como o plantão ficou vazio? | [leave-by-isolation](./03-isolation-and-write-skew/model/leave-by-isolation.js), [lock-professionals](./03-isolation-and-write-skew/model/lock-professionals.js), [lock-shift](./03-isolation-and-write-skew/model/lock-shift.js)                              |
-| [04](./04-deadlock/README.pt-BR.md)                  | Se os dois Pix têm saldo, por que um deles aborta?                    | [basic](./04-deadlock/models/basic.js), [conditional](./04-deadlock/models/conditional.js), [separate](./04-deadlock/models/separate.js), [single](./04-deadlock/models/single.js)                                                                             |
+Pick a question and predict the outcome. Open the lab guide, run the scenario and compare the result with your prediction.
 
-A [classe Database](./infra/database.js) abre conexões e cria pools. Use um banco de laboratório com permissão para criar schemas. Cada execução cria e remove o próprio schema. Dá pra rodar os labs 01 e 02 ao mesmo tempo. Mesmo com o nome `accounts` nos dois, cada um trabalha com a sua tabela. Veja como funciona na [classe AccountsDatabase](./infra/accounts-database.js).
+| Lab | Question | Start in the code |
+| --- | --- | --- |
+| [01](./01-lock-compatibility/README.md) | Why does one `INSERT` wait while another goes through? | [insert-keys](./01-lock-compatibility/models/insert-keys.js), [update-row](./01-lock-compatibility/models/update-row.js) |
+| [02](./02-pessimistic-vs-optimistic/README.md) | Both withdrawals were approved. Why did the balance change only once? | [no-lock](./02-pessimistic-vs-optimistic/models/no-lock.js), [pessimistic](./02-pessimistic-vs-optimistic/models/pessimistic.js), [optimistic](./02-pessimistic-vs-optimistic/models/optimistic.js), [atomic](./02-pessimistic-vs-optimistic/models/atomic.js) |
+| [03](./03-isolation-and-write-skew/README.md) | Each doctor updated a different row. How did the shift end up with nobody on call? | [leave-by-isolation](./03-isolation-and-write-skew/model/leave-by-isolation.js), [lock-professionals](./03-isolation-and-write-skew/model/lock-professionals.js), [lock-shift](./03-isolation-and-write-skew/model/lock-shift.js) |
+| [04](./04-deadlock/README.md) | Both senders have enough money. Why does PostgreSQL abort one transfer? | [basic](./04-deadlock/models/basic.js), [conditional](./04-deadlock/models/conditional.js), [separate](./04-deadlock/models/separate.js), [single](./04-deadlock/models/single.js) |
 
-## Como conferir os artigos
+The [Database class](./infra/database.js) opens connections and creates pools. Use a test database with permission to create schemas. Each run creates and drops its own schema. You can run labs 01 and 02 at the same time because each has its own `accounts` table. See [AccountsDatabase](./infra/accounts-database.js) for the implementation.
 
-Na pasta `00-concurrency-and-locks`, rode `node --test consistency.test.js`. A suíte usa as dependências dos labs e confere os links locais, os cenários do playground e as tabelas dos ADRs contra as medições salvas. Também compara o sentido das setas nos diagramas Mermaid e verifica a legenda do playground. Pode rodar com o PostgreSQL desligado.
+## Check the articles against recorded results
 
-Tem uma cópia do blog na sua máquina? Aponte `BLOG_DIR` pra raiz dela. Sem essa variável, os testes que leem os posts ficam marcados como ignorados.
+From `00-concurrency-and-locks`, run `node --test consistency.test.js` after installing the lab dependencies. The suite checks local links, playground scenarios and ADR tables against saved measurements. It also checks arrow directions in Mermaid diagrams and the playground legend. PostgreSQL can stay offline.
+
+If you have a local copy of the blog, set `BLOG_DIR` to its root. Otherwise the suite skips tests that read the posts.
 
 ```bash
-BLOG_DIR=/caminho/para/imdanielreis.dev node --test consistency.test.js
+BLOG_DIR=/path/to/imdanielreis.dev node --test consistency.test.js
 ```
 
-Esses testes comparam o que foi publicado com o registro daquela rodada. Pra conferir o que acontece no banco hoje, suba o PostgreSQL e rode `npm test` dentro de cada lab. O relógio pode marcar outro tempo. O saldo precisa bater com o que foi aprovado e o plantão precisa respeitar o mínimo nos cenários protegidos.
+To collect fresh results, start PostgreSQL and run `npm test` in each lab. Timings can vary. In protected scenarios, balances should match approved transactions and the shift should retain the required number of doctors.
