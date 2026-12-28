@@ -1,6 +1,5 @@
 export default {
   id: "raft",
-  articlePending: true, // Remover quando o artigo estiver publicado.
   articleUrl: "https://imdanielreis.dev/blog/five-bank-counters-raft/",
   module: "01 · Distributed Systems",
   title: "Raft · Os 5 balcões do Pix",
