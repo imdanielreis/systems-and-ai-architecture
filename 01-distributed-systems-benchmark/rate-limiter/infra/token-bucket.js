@@ -1,6 +1,7 @@
 import { monotonicClock } from "./clock.js";
 
 const MAX_BUCKETS_TO_REMOVE_PER_REQUEST = 16;
+const TOKEN_UNIT = 1_000_000n;
 
 export function createTokenBucket(burst, refillRate, clock = monotonicClock) {
   if (!Number.isFinite(burst) || burst <= 0) {
@@ -13,19 +14,18 @@ export function createTokenBucket(burst, refillRate, clock = monotonicClock) {
 
   const buckets = new Map();
 
-  const [digits, exponent] = refillRate.toExponential().split("e");
-  const units = digits.replace(".", "");
-  const scale = units.length - 1 - Number(exponent) + 3;
+  const tokensPerMs = BigInt(Math.round(refillRate * 1000));
+  const bucketCapacity = BigInt(burst) * TOKEN_UNIT;
 
-  const oneToken = 10n ** BigInt(Math.max(0, scale));
-  const refillPerMs = BigInt(units) * 10n ** BigInt(Math.max(0, -scale));
-  const capacity = BigInt(burst) * oneToken;
+  if (tokensPerMs === 0n) {
+    throw new RangeError("refillRate is too small");
+  }
 
   function removeIdleBuckets(nowMs) {
     let removed = 0;
 
     for (const [key, bucket] of buckets) {
-      if ((nowMs - bucket.lastRefillMs) * refillPerMs < capacity) break;
+      if ((nowMs - bucket.lastRefillMs) * tokensPerMs < bucketCapacity) break;
 
       buckets.delete(key);
 
@@ -40,25 +40,40 @@ export function createTokenBucket(burst, refillRate, clock = monotonicClock) {
       removeIdleBuckets(nowMs);
 
       const { currentTokens, lastRefillMs } = buckets.get(key) ?? {
-        currentTokens: capacity,
+        currentTokens: bucketCapacity,
         lastRefillMs: nowMs,
       };
 
-      const elapsedMs = nowMs > lastRefillMs ? nowMs - lastRefillMs : 0n;
-      const refilled = currentTokens + elapsedMs * refillPerMs;
-      const availableTokens = refilled > capacity ? capacity : refilled;
-      const allowed = availableTokens >= oneToken;
-      const nextTokens = allowed ? availableTokens - oneToken : availableTokens;
+      const timeSinceLastRefillMs =
+        nowMs > lastRefillMs ? nowMs - lastRefillMs : 0n;
+
+      const tokensToRefill = timeSinceLastRefillMs * tokensPerMs;
+      const tokensAfterRefill = currentTokens + tokensToRefill;
+
+      const availableTokens =
+        tokensAfterRefill > bucketCapacity ? bucketCapacity : tokensAfterRefill;
+
+      const allowed = availableTokens >= TOKEN_UNIT;
+
+      const remainingTokens = allowed
+        ? availableTokens - TOKEN_UNIT
+        : availableTokens;
 
       buckets.delete(key);
-      buckets.set(key, { currentTokens: nextTokens, lastRefillMs: nowMs });
+
+      buckets.set(key, {
+        currentTokens: remainingTokens,
+        lastRefillMs: nowMs,
+      });
+
+      const missingTokens = allowed ? 0n : TOKEN_UNIT - remainingTokens;
+
+      const retryAfterMs = (missingTokens + tokensPerMs - 1n) / tokensPerMs;
 
       return {
         allowed,
-        remaining: Number(nextTokens / oneToken),
-        retryAfterMs: allowed
-          ? 0
-          : Number((oneToken - nextTokens + refillPerMs - 1n) / refillPerMs),
+        remaining: Number(remainingTokens / TOKEN_UNIT),
+        retryAfterMs: Number(retryAfterMs),
       };
     },
   };
