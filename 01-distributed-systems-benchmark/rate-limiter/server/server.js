@@ -1,8 +1,15 @@
 import Fastify from "fastify";
+import { createTokenBucket } from "../infra/token-bucket.js";
+import { createRateLimitHook } from "../infra/http-adapter.js";
 
 const fastify = Fastify({
   logger: true,
 });
+
+const limiter = createTokenBucket(3, 0.1);
+const rateLimitHook = createRateLimitHook(limiter);
+
+fastify.addHook("onRequest", rateLimitHook.processRequest);
 
 fastify.get("/", function (request, reply) {
   reply.code(200);
@@ -22,20 +29,6 @@ fastify.get("/ready", function (request, reply) {
 fastify.get("/metrics", function (request, reply) {
   reply.code(200);
   reply.send({ message: "parabéns, vc foi aceito aqui" });
-});
-
-fastify.addHook("onRequest", async (request, reply) => {
-  const allowEndpoints = ["/health", "/ready", "/metrics"];
-
-  if (allowEndpoints.includes(request.url.split("?")[0])) {
-    return;
-  }
-
-  reply.code(429);
-  reply.send({
-    message: "seu limite foi atingido, tente novamente em alguns minutos",
-  });
-  return;
 });
 
 fastify.listen({ port: 3000 }, function (err, address) {
