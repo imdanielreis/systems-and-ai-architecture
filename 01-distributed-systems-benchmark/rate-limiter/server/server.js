@@ -1,12 +1,14 @@
 import Fastify from "fastify";
 import { createTokenBucket } from "../infra/token-bucket.js";
 import { createRateLimitHook } from "../infra/http-adapter.js";
+import { createSlidingWindowLog } from "../infra/sliding-window-log.js";
 
 const fastify = Fastify({
   logger: true,
 });
 
-const limiter = createTokenBucket(3, 0.1);
+// const limiter = createTokenBucket(3, 0.1);
+const limiter = createSlidingWindowLog(1, 1);
 const rateLimitHook = createRateLimitHook(limiter);
 
 fastify.addHook("onRequest", rateLimitHook.processRequest);
