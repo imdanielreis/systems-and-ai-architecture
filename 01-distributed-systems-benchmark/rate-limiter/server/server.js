@@ -8,7 +8,7 @@ const fastify = Fastify({
 });
 
 // const limiter = createTokenBucket(3, 0.1);
-const limiter = createSlidingWindowLog(1, 1);
+const limiter = createSlidingWindowLog(3, 10_000);
 const rateLimitHook = createRateLimitHook(limiter);
 
 fastify.addHook("onRequest", rateLimitHook.processRequest);
