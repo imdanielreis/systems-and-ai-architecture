@@ -3,7 +3,7 @@ import { createFakeClock } from "../infra/clock.js";
 import assert from "node:assert/strict";
 import test, { beforeEach, describe } from "node:test";
 
-describe("Rate Limiter - pattern: Sliding Window", () => {
+describe("Rate Limiter - pattern: Sliding Window Log", () => {
   const LIMIT = 3;
   const WINDOW_MS = 1000;
 
@@ -11,7 +11,7 @@ describe("Rate Limiter - pattern: Sliding Window", () => {
   let slidingWindow;
   let get;
 
-  function drainLimit() {
+  function fillWindow() {
     for (let i = 0; i < LIMIT; i++) {
       get();
     }
@@ -30,16 +30,16 @@ describe("Rate Limiter - pattern: Sliding Window", () => {
   });
 
   test("Bloqueia ao atingir o limite e informa o tempo de espera", () => {
-    drainLimit();
+    fillWindow();
 
     const res = get();
     assert.equal(res.allowed, false);
     assert.equal(res.remaining, 0);
-    assert.equal(res.retryAfterMs, 1000);
+    assert.equal(res.retryAfterMs, WINDOW_MS);
   });
 
   test("Não registra requisições negadas no log", () => {
-    drainLimit();
+    fillWindow();
 
     clock.advance(500);
     const res = get();
@@ -84,8 +84,8 @@ describe("Rate Limiter - pattern: Sliding Window", () => {
     });
   });
 
-  test("Mantém janelas independentes por chave |b| ", () => {
-    drainLimit();
+  test("Mantém janelas independentes por chave", () => {
+    fillWindow();
 
     assert.deepEqual(get(), {
       allowed: false,

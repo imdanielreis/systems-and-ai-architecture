@@ -15,16 +15,16 @@ export function createSlidingWindowLog(
     throw new RangeError("windowMs must be greater than zero");
   }
 
-  const logs = new Map();
+  const requestLogs = new Map();
 
-  function removeIdleLogs(windowStart) {
+  function removeIdleLogs(windowStartMs) {
     let removed = 0;
 
-    for (const [key, entry] of logs) {
-      const lastTimestamp = entry.queue[entry.queue.length - 1];
-      if (lastTimestamp > windowStart) break;
+    for (const [key, entry] of requestLogs) {
+      const lastRequestMs = entry.queue[entry.queue.length - 1];
+      if (lastRequestMs > windowStartMs) break;
 
-      logs.delete(key);
+      requestLogs.delete(key);
 
       if (++removed === MAX_LOGS_TO_REMOVE_PER_REQUEST) break;
     }
@@ -33,29 +33,32 @@ export function createSlidingWindowLog(
   return {
     getPermission(key) {
       const nowMs = clock.nowMs();
-      const windowStart = nowMs - windowMs;
+      const windowStartMs = nowMs - windowMs;
 
-      removeIdleLogs(windowStart);
+      removeIdleLogs(windowStartMs);
 
-      const { queue } = logs.get(key) ?? {
+      const { queue } = requestLogs.get(key) ?? {
         queue: [],
       };
 
-      let firstValid = 0;
+      let firstValidIndex = 0;
 
-      while (firstValid < queue.length && queue[firstValid] <= windowStart) {
-        firstValid++;
+      while (
+        firstValidIndex < queue.length &&
+        queue[firstValidIndex] <= windowStartMs
+      ) {
+        firstValidIndex++;
       }
 
-      const newQueue = queue.slice(firstValid);
+      const newQueue = queue.slice(firstValidIndex);
       const allowed = newQueue.length < limit;
 
       if (allowed) {
         newQueue.push(nowMs);
 
-        logs.delete(key);
+        requestLogs.delete(key);
 
-        logs.set(key, {
+        requestLogs.set(key, {
           queue: newQueue,
         });
       }
