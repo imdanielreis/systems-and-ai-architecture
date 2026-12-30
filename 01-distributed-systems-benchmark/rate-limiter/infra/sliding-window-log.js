@@ -50,25 +50,26 @@ export function createSlidingWindowLog(
         firstValidIndex++;
       }
 
-      const newQueue = queue.slice(firstValidIndex);
-      const allowed = newQueue.length < limit;
+      if (firstValidIndex > 0) {
+        queue.splice(0, firstValidIndex);
+      }
+
+      const allowed = queue.length < limit;
 
       if (allowed) {
-        newQueue.push(nowMs);
+        queue.push(nowMs);
 
         requestLogs.delete(key);
 
-        requestLogs.set(key, {
-          queue: newQueue,
-        });
+        requestLogs.set(key, { queue });
       }
 
       return {
         allowed,
-        remaining: allowed ? limit - newQueue.length : 0,
+        remaining: limit - queue.length,
         retryAfterMs: allowed
           ? 0
-          : Math.ceil(Math.max(0, newQueue[0] + windowMs - nowMs)),
+          : Math.ceil(Math.max(0, queue[0] + windowMs - nowMs)),
       };
     },
   };
