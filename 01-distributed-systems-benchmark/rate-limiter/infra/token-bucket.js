@@ -4,13 +4,11 @@ const MAX_BUCKETS_TO_REMOVE_PER_REQUEST = 16;
 const TOKEN_UNIT = 1_000_000n;
 
 export function createTokenBucket(burst, refillRate, clock = monotonicClock) {
-  if (!Number.isFinite(burst) || burst <= 0) {
+  if (!Number.isFinite(burst) || burst <= 0)
     throw new RangeError("burst must be greater than zero");
-  }
 
-  if (!Number.isFinite(refillRate) || refillRate <= 0) {
+  if (!Number.isFinite(refillRate) || refillRate <= 0)
     throw new RangeError("refillRate must be greater than zero");
-  }
 
   const buckets = new Map();
 

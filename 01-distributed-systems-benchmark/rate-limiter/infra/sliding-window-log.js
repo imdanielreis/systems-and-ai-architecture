@@ -7,13 +7,11 @@ export function createSlidingWindowLog(
   windowMs,
   clock = monotonicClock,
 ) {
-  if (!Number.isInteger(limit) || limit <= 0) {
+  if (!Number.isInteger(limit) || limit <= 0)
     throw new RangeError("limit must be greater than zero");
-  }
 
-  if (!Number.isInteger(windowMs) || windowMs <= 0) {
+  if (!Number.isInteger(windowMs) || windowMs <= 0)
     throw new RangeError("windowMs must be greater than zero");
-  }
 
   const requestLogs = new Map();
 
