@@ -1,0 +1,2808 @@
+{
+  "timestamp": "2026-12-31T12:24:40.356Z",
+  "node": "v22.24.0",
+  "cpu": "Apple M4",
+  "arch": "arm64",
+  "platform": "darwin",
+  "rows": [
+    {
+      "scenario": "cold-start",
+      "round": 1,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 17.160874999999997,
+      "opsPerSec": 5827208.694195373,
+      "avgNs": 171.60874999999996,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.25000000000829914,
+      "p99us": 0.37499999999823785
+    },
+    {
+      "scenario": "cold-start",
+      "round": 1,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 14.976374999999997,
+      "opsPerSec": 6677183.230254319,
+      "avgNs": 149.76375,
+      "p50us": 0.04200000000764703,
+      "p95us": 0.25000000000829914,
+      "p99us": 0.3749999999911324
+    },
+    {
+      "scenario": "cold-start",
+      "round": 1,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 10.310583000000001,
+      "opsPerSec": 9698772.610627351,
+      "avgNs": 103.10583000000001,
+      "p50us": 0.042000000000541604,
+      "p95us": 0.2080000000006521,
+      "p99us": 0.29099999999715465
+    },
+    {
+      "scenario": "cold-start",
+      "round": 2,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 15.239583000000003,
+      "opsPerSec": 6561859.336964796,
+      "avgNs": 152.39583000000005,
+      "p50us": 0.04200000000764703,
+      "p95us": 0.2920000000017353,
+      "p99us": 0.5410000000054538
+    },
+    {
+      "scenario": "cold-start",
+      "round": 2,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 10.462541000000002,
+      "opsPerSec": 9557907.586694282,
+      "avgNs": 104.62541000000002,
+      "p50us": 0.042000000000541604,
+      "p95us": 0.12500000000414957,
+      "p99us": 0.2919999999946299
+    },
+    {
+      "scenario": "cold-start",
+      "round": 2,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 15.547958000000001,
+      "opsPerSec": 6431712.768969404,
+      "avgNs": 155.47958000000003,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.20900000000523278,
+      "p99us": 0.3340000000022769
+    },
+    {
+      "scenario": "cold-start",
+      "round": 3,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 10.021750000000004,
+      "opsPerSec": 9978297.203582205,
+      "avgNs": 100.21750000000004,
+      "p50us": 0.042000000000541604,
+      "p95us": 0.12500000000414957,
+      "p99us": 0.2919999999946299
+    },
+    {
+      "scenario": "cold-start",
+      "round": 3,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 16.453250000000004,
+      "opsPerSec": 6077826.569218846,
+      "avgNs": 164.53250000000003,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.2090000000123382,
+      "p99us": 0.37499999999823785
+    },
+    {
+      "scenario": "cold-start",
+      "round": 3,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 14.215542,
+      "opsPerSec": 7034554.152068209,
+      "avgNs": 142.15542,
+      "p50us": 0.042000000000541604,
+      "p95us": 0.2500000000011937,
+      "p99us": 0.3340000000022769
+    },
+    {
+      "scenario": "cold-start",
+      "round": 4,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 15.930915999999996,
+      "opsPerSec": 6277102.9613112025,
+      "avgNs": 159.30915999999996,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.24999999999408828,
+      "p99us": 0.37499999999823785
+    },
+    {
+      "scenario": "cold-start",
+      "round": 4,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 14.059375000000003,
+      "opsPerSec": 7112691.709268725,
+      "avgNs": 140.59375000000003,
+      "p50us": 0.042000000000541604,
+      "p95us": 0.2500000000011937,
+      "p99us": 0.37499999999823785
+    },
+    {
+      "scenario": "cold-start",
+      "round": 4,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 10.414459,
+      "opsPerSec": 9602035.01689334,
+      "avgNs": 104.14459,
+      "p50us": 0.042000000000541604,
+      "p95us": 0.1660000000001105,
+      "p99us": 0.2919999999946299
+    },
+    {
+      "scenario": "cold-start",
+      "round": 5,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 14.910625000000003,
+      "opsPerSec": 6706626.985790333,
+      "avgNs": 149.10625000000005,
+      "p50us": 0.04200000000764703,
+      "p95us": 0.2500000000011937,
+      "p99us": 0.37499999999823785
+    },
+    {
+      "scenario": "cold-start",
+      "round": 5,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 10.784500000000001,
+      "opsPerSec": 9272567.110204458,
+      "avgNs": 107.84500000000001,
+      "p50us": 0.042000000000541604,
+      "p95us": 0.16699999999758575,
+      "p99us": 0.2910000000042601
+    },
+    {
+      "scenario": "cold-start",
+      "round": 5,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 17.338417,
+      "opsPerSec": 5767539.216527091,
+      "avgNs": 173.38417,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.24999999999408828,
+      "p99us": 0.37499999999823785
+    },
+    {
+      "scenario": "cold-start",
+      "round": 6,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 10.811583000000006,
+      "opsPerSec": 9249339.342814086,
+      "avgNs": 108.11583000000006,
+      "p50us": 0.042000000000541604,
+      "p95us": 0.16699999999758575,
+      "p99us": 0.2919999999946299
+    },
+    {
+      "scenario": "cold-start",
+      "round": 6,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 17.645292000000005,
+      "opsPerSec": 5667234.070141768,
+      "avgNs": 176.45292000000003,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.25000000000829914,
+      "p99us": 0.3750000000053433
+    },
+    {
+      "scenario": "cold-start",
+      "round": 6,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 15.187916999999999,
+      "opsPerSec": 6584181.3594319755,
+      "avgNs": 151.87917,
+      "p50us": 0.04200000000764703,
+      "p95us": 0.25000000000829914,
+      "p99us": 0.37499999999823785
+    },
+    {
+      "scenario": "burst",
+      "round": 1,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 32.557292,
+      "opsPerSec": 3071508.5271834037,
+      "avgNs": 325.57291999999995,
+      "p50us": 0.2909999999900492,
+      "p95us": 0.49999999998817657,
+      "p99us": 1.082999999994172
+    },
+    {
+      "scenario": "burst",
+      "round": 1,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 27.907209,
+      "opsPerSec": 3583303.5112898606,
+      "avgNs": 279.07209,
+      "p50us": 0.25000000000829914,
+      "p95us": 0.4579999999947404,
+      "p99us": 0.5840000000034706
+    },
+    {
+      "scenario": "burst",
+      "round": 1,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 27.493333999999997,
+      "opsPerSec": 3637245.304625478,
+      "avgNs": 274.93334,
+      "p50us": 0.24999999999408828,
+      "p95us": 0.4579999999947404,
+      "p99us": 0.6249999999994316
+    },
+    {
+      "scenario": "burst",
+      "round": 2,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 28.371292000000004,
+      "opsPerSec": 3524689.6757468777,
+      "avgNs": 283.71292000000005,
+      "p50us": 0.24999999999408828,
+      "p95us": 0.41699999999877946,
+      "p99us": 0.6669999999928677
+    },
+    {
+      "scenario": "burst",
+      "round": 2,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 27.668540999999998,
+      "opsPerSec": 3614212.979282139,
+      "avgNs": 276.68541,
+      "p50us": 0.24999999999408828,
+      "p95us": 0.4579999999947404,
+      "p99us": 0.5840000000034706
+    },
+    {
+      "scenario": "burst",
+      "round": 2,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 32.59400000000001,
+      "opsPerSec": 3068049.334233294,
+      "avgNs": 325.94000000000005,
+      "p50us": 0.2909999999900492,
+      "p95us": 0.4590000000064265,
+      "p99us": 0.7090000000005148
+    },
+    {
+      "scenario": "burst",
+      "round": 3,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 28.18,
+      "opsPerSec": 3548616.0397444996,
+      "avgNs": 281.8,
+      "p50us": 0.25000000000829914,
+      "p95us": 0.4579999999947404,
+      "p99us": 0.6249999999994316
+    },
+    {
+      "scenario": "burst",
+      "round": 3,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 33.602500000000006,
+      "opsPerSec": 2975969.0499218805,
+      "avgNs": 336.0250000000001,
+      "p50us": 0.2909999999900492,
+      "p95us": 0.49999999998817657,
+      "p99us": 0.7080000000030395
+    },
+    {
+      "scenario": "burst",
+      "round": 3,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 28.580917,
+      "opsPerSec": 3498838.053376664,
+      "avgNs": 285.80917,
+      "p50us": 0.24999999999408828,
+      "p95us": 0.4579999999947404,
+      "p99us": 0.5840000000034706
+    },
+    {
+      "scenario": "burst",
+      "round": 4,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 32.346917,
+      "opsPerSec": 3091484.730986882,
+      "avgNs": 323.46916999999996,
+      "p50us": 0.2910000000042601,
+      "p95us": 0.49999999998817657,
+      "p99us": 0.7080000000030395
+    },
+    {
+      "scenario": "burst",
+      "round": 4,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 28.512042,
+      "opsPerSec": 3507290.0074992874,
+      "avgNs": 285.12042,
+      "p50us": 0.24999999999408828,
+      "p95us": 0.41699999999877946,
+      "p99us": 0.7910000000066475
+    },
+    {
+      "scenario": "burst",
+      "round": 4,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 29.81425,
+      "opsPerSec": 3354100.807499769,
+      "avgNs": 298.1425,
+      "p50us": 0.24999999999408828,
+      "p95us": 0.4579999999947404,
+      "p99us": 0.9589999999946031
+    },
+    {
+      "scenario": "burst",
+      "round": 5,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 27.827208,
+      "opsPerSec": 3593605.2226295937,
+      "avgNs": 278.27208,
+      "p50us": 0.25000000000829914,
+      "p95us": 0.4579999999947404,
+      "p99us": 0.5840000000034706
+    },
+    {
+      "scenario": "burst",
+      "round": 5,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 27.147124999999996,
+      "opsPerSec": 3683631.323758962,
+      "avgNs": 271.47124999999994,
+      "p50us": 0.24999999999408828,
+      "p95us": 0.4170000000129903,
+      "p99us": 0.5829999999917845
+    },
+    {
+      "scenario": "burst",
+      "round": 5,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 32.108375,
+      "opsPerSec": 3114452.226249382,
+      "avgNs": 321.08375,
+      "p50us": 0.2910000000042601,
+      "p95us": 0.4590000000064265,
+      "p99us": 0.6249999999994316
+    },
+    {
+      "scenario": "burst",
+      "round": 6,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 27.337083999999997,
+      "opsPerSec": 3658034.631638108,
+      "avgNs": 273.37084,
+      "p50us": 0.2910000000042601,
+      "p95us": 0.8339999999975589,
+      "p99us": 1.2920000000065102
+    },
+    {
+      "scenario": "burst",
+      "round": 6,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 32.24649999999999,
+      "opsPerSec": 3101111.7485618605,
+      "avgNs": 322.46499999999986,
+      "p50us": 0.2909999999900492,
+      "p95us": 0.4590000000064265,
+      "p99us": 0.6670000000070786
+    },
+    {
+      "scenario": "burst",
+      "round": 6,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 27.40658299999999,
+      "opsPerSec": 3648758.402315241,
+      "avgNs": 274.0658299999999,
+      "p50us": 0.24999999999408828,
+      "p95us": 0.41699999999877946,
+      "p99us": 0.6249999999994316
+    },
+    {
+      "scenario": "saturated",
+      "round": 1,
+      "id": "token-bucket",
+      "allowed": 0,
+      "denied": 100000,
+      "totalMs": 31.143166000000008,
+      "opsPerSec": 3210977.3296651975,
+      "avgNs": 311.4316600000001,
+      "p50us": 0.2920000000017353,
+      "p95us": 0.4590000000064265,
+      "p99us": 0.6250000000136424
+    },
+    {
+      "scenario": "saturated",
+      "round": 1,
+      "id": "sliding-window-log",
+      "allowed": 0,
+      "denied": 100000,
+      "totalMs": 16.565542000000008,
+      "opsPerSec": 6036627.114283369,
+      "avgNs": 165.65542000000008,
+      "p50us": 0.16700000000469117,
+      "p95us": 0.2090000000123382,
+      "p99us": 0.2910000000042601
+    },
+    {
+      "scenario": "saturated",
+      "round": 1,
+      "id": "sliding-window-counter",
+      "allowed": 0,
+      "denied": 100000,
+      "totalMs": 16.921082999999996,
+      "opsPerSec": 5909787.216338341,
+      "avgNs": 169.21082999999996,
+      "p50us": 0.16700000000469117,
+      "p95us": 0.2090000000123382,
+      "p99us": 0.25000000002251
+    },
+    {
+      "scenario": "saturated",
+      "round": 2,
+      "id": "sliding-window-log",
+      "allowed": 0,
+      "denied": 100000,
+      "totalMs": 16.647209000000004,
+      "opsPerSec": 6007012.947335495,
+      "avgNs": 166.47209000000004,
+      "p50us": 0.16700000000469117,
+      "p95us": 0.2090000000123382,
+      "p99us": 0.25000000002251
+    },
+    {
+      "scenario": "saturated",
+      "round": 2,
+      "id": "sliding-window-counter",
+      "allowed": 0,
+      "denied": 100000,
+      "totalMs": 16.731792,
+      "opsPerSec": 5976646.135691862,
+      "avgNs": 167.31792,
+      "p50us": 0.16700000000469117,
+      "p95us": 0.2090000000123382,
+      "p99us": 0.25000000002251
+    },
+    {
+      "scenario": "saturated",
+      "round": 2,
+      "id": "token-bucket",
+      "allowed": 0,
+      "denied": 100000,
+      "totalMs": 32.349542,
+      "opsPerSec": 3091233.872801043,
+      "avgNs": 323.49542,
+      "p50us": 0.3329999999834854,
+      "p95us": 0.5829999999775737,
+      "p99us": 0.7919999999899119
+    },
+    {
+      "scenario": "saturated",
+      "round": 3,
+      "id": "sliding-window-counter",
+      "allowed": 0,
+      "denied": 100000,
+      "totalMs": 18.480000000000004,
+      "opsPerSec": 5411255.41125541,
+      "avgNs": 184.80000000000004,
+      "p50us": 0.16700000000469117,
+      "p95us": 0.24999999999408828,
+      "p99us": 0.2920000000017353
+    },
+    {
+      "scenario": "saturated",
+      "round": 3,
+      "id": "token-bucket",
+      "allowed": 0,
+      "denied": 100000,
+      "totalMs": 34.45925000000001,
+      "opsPerSec": 2901978.423790418,
+      "avgNs": 344.59250000000014,
+      "p50us": 0.2920000000017353,
+      "p95us": 0.5420000000242453,
+      "p99us": 0.7090000000005148
+    },
+    {
+      "scenario": "saturated",
+      "round": 3,
+      "id": "sliding-window-log",
+      "allowed": 0,
+      "denied": 100000,
+      "totalMs": 18.479291000000003,
+      "opsPerSec": 5411463.0263682725,
+      "avgNs": 184.79291000000003,
+      "p50us": 0.16700000000469117,
+      "p95us": 0.25000000002251,
+      "p99us": 0.3329999999834854
+    },
+    {
+      "scenario": "saturated",
+      "round": 4,
+      "id": "token-bucket",
+      "allowed": 0,
+      "denied": 100000,
+      "totalMs": 31.65487499999999,
+      "opsPerSec": 3159071.075150353,
+      "avgNs": 316.54874999999987,
+      "p50us": 0.2920000000017353,
+      "p95us": 0.49999999998817657,
+      "p99us": 0.6670000000212895
+    },
+    {
+      "scenario": "saturated",
+      "round": 4,
+      "id": "sliding-window-log",
+      "allowed": 0,
+      "denied": 100000,
+      "totalMs": 17.084917000000004,
+      "opsPerSec": 5853115.938461976,
+      "avgNs": 170.84917000000004,
+      "p50us": 0.16700000000469117,
+      "p95us": 0.2090000000123382,
+      "p99us": 0.29099999997583836
+    },
+    {
+      "scenario": "saturated",
+      "round": 4,
+      "id": "sliding-window-counter",
+      "allowed": 0,
+      "denied": 100000,
+      "totalMs": 17.11895800000002,
+      "opsPerSec": 5841477.033824131,
+      "avgNs": 171.18958000000023,
+      "p50us": 0.16700000000469117,
+      "p95us": 0.2090000000123382,
+      "p99us": 0.25000000002251
+    },
+    {
+      "scenario": "saturated",
+      "round": 5,
+      "id": "sliding-window-log",
+      "allowed": 0,
+      "denied": 100000,
+      "totalMs": 16.721582999999995,
+      "opsPerSec": 5980295.047424639,
+      "avgNs": 167.21582999999995,
+      "p50us": 0.16700000000469117,
+      "p95us": 0.24999999999408828,
+      "p99us": 0.29099999997583836
+    },
+    {
+      "scenario": "saturated",
+      "round": 5,
+      "id": "sliding-window-counter",
+      "allowed": 0,
+      "denied": 100000,
+      "totalMs": 16.695542000000003,
+      "opsPerSec": 5989622.858605009,
+      "avgNs": 166.95542000000003,
+      "p50us": 0.16700000000469117,
+      "p95us": 0.2090000000123382,
+      "p99us": 0.25000000002251
+    },
+    {
+      "scenario": "saturated",
+      "round": 5,
+      "id": "token-bucket",
+      "allowed": 0,
+      "denied": 100000,
+      "totalMs": 31.23925,
+      "opsPerSec": 3201101.178805509,
+      "avgNs": 312.3925,
+      "p50us": 0.2920000000017353,
+      "p95us": 0.4590000000064265,
+      "p99us": 0.6249999999852207
+    },
+    {
+      "scenario": "saturated",
+      "round": 6,
+      "id": "sliding-window-counter",
+      "allowed": 0,
+      "denied": 100000,
+      "totalMs": 16.820958999999988,
+      "opsPerSec": 5944964.25560517,
+      "avgNs": 168.20958999999988,
+      "p50us": 0.16700000000469117,
+      "p95us": 0.2090000000123382,
+      "p99us": 0.25000000002251
+    },
+    {
+      "scenario": "saturated",
+      "round": 6,
+      "id": "token-bucket",
+      "allowed": 0,
+      "denied": 100000,
+      "totalMs": 31.68487499999999,
+      "opsPerSec": 3156079.9908473687,
+      "avgNs": 316.84874999999994,
+      "p50us": 0.2920000000017353,
+      "p95us": 0.4590000000064265,
+      "p99us": 0.6249999999852207
+    },
+    {
+      "scenario": "saturated",
+      "round": 6,
+      "id": "sliding-window-log",
+      "allowed": 0,
+      "denied": 100000,
+      "totalMs": 16.793125000000003,
+      "opsPerSec": 5954817.819792325,
+      "avgNs": 167.93125000000003,
+      "p50us": 0.16700000000469117,
+      "p95us": 0.2090000000123382,
+      "p99us": 0.2920000000017353
+    },
+    {
+      "scenario": "steady-state",
+      "round": 1,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 13.723832999999999,
+      "opsPerSec": 7286594.05867151,
+      "avgNs": 137.23833,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.29099999999715465,
+      "p99us": 0.41699999999877946
+    },
+    {
+      "scenario": "steady-state",
+      "round": 1,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 12.303083,
+      "opsPerSec": 8128044.0032795025,
+      "avgNs": 123.03083,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.25000000000829914,
+      "p99us": 0.37499999999823785
+    },
+    {
+      "scenario": "steady-state",
+      "round": 1,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 9.354541000000005,
+      "opsPerSec": 10689995.372300997,
+      "avgNs": 93.54541000000006,
+      "p50us": 0.042000000000541604,
+      "p95us": 0.2080000000006521,
+      "p99us": 0.3330000000048017
+    },
+    {
+      "scenario": "steady-state",
+      "round": 2,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 12.007750000000001,
+      "opsPerSec": 8327954.862484644,
+      "avgNs": 120.07750000000001,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.2500000000011937,
+      "p99us": 0.3340000000022769
+    },
+    {
+      "scenario": "steady-state",
+      "round": 2,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 9.180374999999998,
+      "opsPerSec": 10892801.219993738,
+      "avgNs": 91.80374999999998,
+      "p50us": 0.042000000000541604,
+      "p95us": 0.20899999999812735,
+      "p99us": 0.3339999999951715
+    },
+    {
+      "scenario": "steady-state",
+      "round": 2,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 13.641459000000005,
+      "opsPerSec": 7330594.18351072,
+      "avgNs": 136.41459000000006,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.2920000000017353,
+      "p99us": 0.41699999999877946
+    },
+    {
+      "scenario": "steady-state",
+      "round": 3,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 8.980124999999994,
+      "opsPerSec": 11135702.454030436,
+      "avgNs": 89.80124999999994,
+      "p50us": 0.042000000000541604,
+      "p95us": 0.2080000000006521,
+      "p99us": 0.3339999999951715
+    },
+    {
+      "scenario": "steady-state",
+      "round": 3,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 14.288165999999997,
+      "opsPerSec": 6998798.866138595,
+      "avgNs": 142.88165999999995,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.2910000000042601,
+      "p99us": 0.41699999999877946
+    },
+    {
+      "scenario": "steady-state",
+      "round": 3,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 11.915333000000004,
+      "opsPerSec": 8392547.652675755,
+      "avgNs": 119.15333000000004,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.24999999999408828,
+      "p99us": 0.41699999999877946
+    },
+    {
+      "scenario": "steady-state",
+      "round": 4,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 14.099333000000001,
+      "opsPerSec": 7092534.093634074,
+      "avgNs": 140.99333000000001,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.2920000000017353,
+      "p99us": 0.4580000000018458
+    },
+    {
+      "scenario": "steady-state",
+      "round": 4,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 12.091958999999996,
+      "opsPerSec": 8269958.573296522,
+      "avgNs": 120.91958999999996,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.25000000000829914,
+      "p99us": 0.45899999999932106
+    },
+    {
+      "scenario": "steady-state",
+      "round": 4,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 9.203542000000006,
+      "opsPerSec": 10865382.045303855,
+      "avgNs": 92.03542000000006,
+      "p50us": 0.042000000000541604,
+      "p95us": 0.2080000000006521,
+      "p99us": 0.3340000000022769
+    },
+    {
+      "scenario": "steady-state",
+      "round": 5,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 11.543,
+      "opsPerSec": 8663259.118080223,
+      "avgNs": 115.43,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.29099999999715465,
+      "p99us": 0.37499999999823785
+    },
+    {
+      "scenario": "steady-state",
+      "round": 5,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 9.273250000000004,
+      "opsPerSec": 10783705.820505211,
+      "avgNs": 92.73250000000004,
+      "p50us": 0.042000000000541604,
+      "p95us": 0.24999999999408828,
+      "p99us": 0.37499999999823785
+    },
+    {
+      "scenario": "steady-state",
+      "round": 5,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 13.744416000000001,
+      "opsPerSec": 7275681.993327326,
+      "avgNs": 137.44416,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.2920000000017353,
+      "p99us": 0.4170000000058849
+    },
+    {
+      "scenario": "steady-state",
+      "round": 6,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 9.038000000000004,
+      "opsPerSec": 11064394.77760566,
+      "avgNs": 90.38000000000004,
+      "p50us": 0.042000000000541604,
+      "p95us": 0.24999999999408828,
+      "p99us": 0.2920000000017353
+    },
+    {
+      "scenario": "steady-state",
+      "round": 6,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 14.567042,
+      "opsPerSec": 6864811.67556186,
+      "avgNs": 145.67042,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.2919999999946299,
+      "p99us": 0.41699999999877946
+    },
+    {
+      "scenario": "steady-state",
+      "round": 6,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 12.569249999999997,
+      "opsPerSec": 7955924.180042567,
+      "avgNs": 125.69249999999997,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.25000000000829914,
+      "p99us": 0.3340000000022769
+    },
+    {
+      "scenario": "partial-expiration",
+      "round": 1,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 12.018,
+      "opsPerSec": 8320852.0552504575,
+      "avgNs": 120.18,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.12500000000414957,
+      "p99us": 0.16700000000469117
+    },
+    {
+      "scenario": "partial-expiration",
+      "round": 1,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 11.665,
+      "opsPerSec": 8572653.236176597,
+      "avgNs": 116.65,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.12500000000414957,
+      "p99us": 0.20899999999812735
+    },
+    {
+      "scenario": "partial-expiration",
+      "round": 1,
+      "id": "sliding-window-counter",
+      "allowed": 99000,
+      "denied": 1000,
+      "totalMs": 8.005833000000003,
+      "opsPerSec": 12490892.5779491,
+      "avgNs": 80.05833000000003,
+      "p50us": 0.042000000000541604,
+      "p95us": 0.08400000000108321,
+      "p99us": 0.16699999999758575
+    },
+    {
+      "scenario": "partial-expiration",
+      "round": 2,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 11.076833,
+      "opsPerSec": 9027851.191762121,
+      "avgNs": 110.76833,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.12500000000414957,
+      "p99us": 0.20799999999354668
+    },
+    {
+      "scenario": "partial-expiration",
+      "round": 2,
+      "id": "sliding-window-counter",
+      "allowed": 99000,
+      "denied": 1000,
+      "totalMs": 8.115291999999997,
+      "opsPerSec": 12322415.508893585,
+      "avgNs": 81.15291999999997,
+      "p50us": 0.042000000000541604,
+      "p95us": 0.08400000000108321,
+      "p99us": 0.16699999999758575
+    },
+    {
+      "scenario": "partial-expiration",
+      "round": 2,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 11.825333999999998,
+      "opsPerSec": 8456420.765789788,
+      "avgNs": 118.25333999999998,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.12500000000414957,
+      "p99us": 0.20799999999354668
+    },
+    {
+      "scenario": "partial-expiration",
+      "round": 3,
+      "id": "sliding-window-counter",
+      "allowed": 99000,
+      "denied": 1000,
+      "totalMs": 8.126875000000005,
+      "opsPerSec": 12304852.726293923,
+      "avgNs": 81.26875000000005,
+      "p50us": 0.042000000000541604,
+      "p95us": 0.08400000000108321,
+      "p99us": 0.16699999999758575
+    },
+    {
+      "scenario": "partial-expiration",
+      "round": 3,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 11.633833000000003,
+      "opsPerSec": 8595619.34574787,
+      "avgNs": 116.33833000000001,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.12500000000414957,
+      "p99us": 0.16700000000469117
+    },
+    {
+      "scenario": "partial-expiration",
+      "round": 3,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 11.627583000000001,
+      "opsPerSec": 8600239.619876288,
+      "avgNs": 116.27583000000001,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.12500000000414957,
+      "p99us": 0.2080000000006521
+    },
+    {
+      "scenario": "partial-expiration",
+      "round": 4,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 12.018791,
+      "opsPerSec": 8320304.429954726,
+      "avgNs": 120.18791,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.12500000000414957,
+      "p99us": 0.16700000000469117
+    },
+    {
+      "scenario": "partial-expiration",
+      "round": 4,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 10.917125000000006,
+      "opsPerSec": 9159920.766685363,
+      "avgNs": 109.17125000000006,
+      "p50us": 0.08400000000108321,
+      "p95us": 0.12500000000414957,
+      "p99us": 0.2080000000006521
+    },
+    {
+      "scenario": "partial-expiration",
+      "round": 4,
+      "id": "sliding-window-counter",
+      "allowed": 99000,
+      "denied": 1000,
+      "totalMs": 8.22475,
+      "opsPerSec": 12158424.268214839,
+      "avgNs": 82.2475,
+      "p50us": 0.042000000000541604,
+      "p95us": 0.08400000000108321,
+      "p99us": 0.16699999999758575
+    },
+    {
+      "scenario": "partial-expiration",
+      "round": 5,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 11.445916000000004,
+      "opsPerSec": 8736740.68549865,
+      "avgNs": 114.45916000000004,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.12500000000414957,
+      "p99us": 0.2080000000006521
+    },
+    {
+      "scenario": "partial-expiration",
+      "round": 5,
+      "id": "sliding-window-counter",
+      "allowed": 99000,
+      "denied": 1000,
+      "totalMs": 8.682834,
+      "opsPerSec": 11516977.06071543,
+      "avgNs": 86.82834,
+      "p50us": 0.042000000000541604,
+      "p95us": 0.08400000000108321,
+      "p99us": 0.16699999999758575
+    },
+    {
+      "scenario": "partial-expiration",
+      "round": 5,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 12.177415999999994,
+      "opsPerSec": 8211922.792158866,
+      "avgNs": 121.77415999999994,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.12500000000414957,
+      "p99us": 0.2080000000006521
+    },
+    {
+      "scenario": "partial-expiration",
+      "round": 6,
+      "id": "sliding-window-counter",
+      "allowed": 99000,
+      "denied": 1000,
+      "totalMs": 8.431916999999999,
+      "opsPerSec": 11859699.28309304,
+      "avgNs": 84.31916999999999,
+      "p50us": 0.042000000000541604,
+      "p95us": 0.08400000000108321,
+      "p99us": 0.16699999999758575
+    },
+    {
+      "scenario": "partial-expiration",
+      "round": 6,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 12.339416999999997,
+      "opsPerSec": 8104110.591286446,
+      "avgNs": 123.39416999999999,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.12500000000414957,
+      "p99us": 0.2080000000006521
+    },
+    {
+      "scenario": "partial-expiration",
+      "round": 6,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 11.535583000000003,
+      "opsPerSec": 8668829.308410332,
+      "avgNs": 115.35583000000001,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.12500000000414957,
+      "p99us": 0.2080000000006521
+    },
+    {
+      "scenario": "idle-cleanup",
+      "round": 1,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 20.01629100000001,
+      "opsPerSec": 4995930.564758474,
+      "avgNs": 200.16291000000012,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.5000000000023874,
+      "p99us": 1.6249999999899956
+    },
+    {
+      "scenario": "idle-cleanup",
+      "round": 1,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 18.586792000000003,
+      "opsPerSec": 5380164.58138661,
+      "avgNs": 185.86792000000003,
+      "p50us": 0.04199999999343618,
+      "p95us": 0.4579999999947404,
+      "p99us": 1.5420000000005984
+    },
+    {
+      "scenario": "idle-cleanup",
+      "round": 1,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 13.685375,
+      "opsPerSec": 7307070.504096526,
+      "avgNs": 136.85375,
+      "p50us": 0.04199999999343618,
+      "p95us": 0.41699999999877946,
+      "p99us": 1.4579999999995152
+    },
+    {
+      "scenario": "idle-cleanup",
+      "round": 2,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 18.417250000000003,
+      "opsPerSec": 5429692.272190473,
+      "avgNs": 184.17250000000004,
+      "p50us": 0.04199999999343618,
+      "p95us": 0.4579999999947404,
+      "p99us": 1.5409999999889124
+    },
+    {
+      "scenario": "idle-cleanup",
+      "round": 2,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 13.605333000000002,
+      "opsPerSec": 7350058.980548289,
+      "avgNs": 136.05333000000002,
+      "p50us": 0.04199999999343618,
+      "p95us": 0.41699999999877946,
+      "p99us": 1.4169999999964489
+    },
+    {
+      "scenario": "idle-cleanup",
+      "round": 2,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 19.783709,
+      "opsPerSec": 5054663.915648981,
+      "avgNs": 197.83709,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.45800000000895125,
+      "p99us": 1.5420000000005984
+    },
+    {
+      "scenario": "idle-cleanup",
+      "round": 3,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 13.613124999999997,
+      "opsPerSec": 7345851.889261285,
+      "avgNs": 136.13124999999997,
+      "p50us": 0.04199999999343618,
+      "p95us": 0.4160000000013042,
+      "p99us": 1.4169999999964489
+    },
+    {
+      "scenario": "idle-cleanup",
+      "round": 3,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 19.727124999999994,
+      "opsPerSec": 5069162.384280529,
+      "avgNs": 197.27124999999992,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.4590000000064265,
+      "p99us": 1.5829999999965594
+    },
+    {
+      "scenario": "idle-cleanup",
+      "round": 3,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 18.371208000000003,
+      "opsPerSec": 5443300.190167135,
+      "avgNs": 183.71208000000004,
+      "p50us": 0.04199999999343618,
+      "p95us": 0.4579999999947404,
+      "p99us": 1.5000000000071623
+    },
+    {
+      "scenario": "idle-cleanup",
+      "round": 4,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 19.751416,
+      "opsPerSec": 5062928.146518711,
+      "avgNs": 197.51416,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.45899999999221563,
+      "p99us": 1.5420000000005984
+    },
+    {
+      "scenario": "idle-cleanup",
+      "round": 4,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 18.370874999999998,
+      "opsPerSec": 5443398.85824709,
+      "avgNs": 183.70874999999995,
+      "p50us": 0.04199999999343618,
+      "p95us": 0.41699999999877946,
+      "p99us": 1.5409999999960178
+    },
+    {
+      "scenario": "idle-cleanup",
+      "round": 4,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 13.649541,
+      "opsPerSec": 7326253.681350897,
+      "avgNs": 136.49541,
+      "p50us": 0.04199999999343618,
+      "p95us": 0.4160000000013042,
+      "p99us": 1.3750000000030127
+    },
+    {
+      "scenario": "idle-cleanup",
+      "round": 5,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 18.010458,
+      "opsPerSec": 5552329.652027727,
+      "avgNs": 180.10458,
+      "p50us": 0.04199999999343618,
+      "p95us": 0.4579999999947404,
+      "p99us": 1.5420000000005984
+    },
+    {
+      "scenario": "idle-cleanup",
+      "round": 5,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 13.80075,
+      "opsPerSec": 7245983.008169846,
+      "avgNs": 138.0075,
+      "p50us": 0.04199999999343618,
+      "p95us": 0.4160000000013042,
+      "p99us": 1.4579999999995152
+    },
+    {
+      "scenario": "idle-cleanup",
+      "round": 5,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 21.808792000000004,
+      "opsPerSec": 4585306.6964919465,
+      "avgNs": 218.08792000000003,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.4590000000064265,
+      "p99us": 1.6669999999976426
+    },
+    {
+      "scenario": "idle-cleanup",
+      "round": 6,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 13.568374999999996,
+      "opsPerSec": 7370079.320478689,
+      "avgNs": 135.68374999999997,
+      "p50us": 0.04199999999343618,
+      "p95us": 0.41699999999877946,
+      "p99us": 1.4169999999964489
+    },
+    {
+      "scenario": "idle-cleanup",
+      "round": 6,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 19.758333,
+      "opsPerSec": 5061155.715919961,
+      "avgNs": 197.58333,
+      "p50us": 0.08300000000360797,
+      "p95us": 0.45800000000895125,
+      "p99us": 1.6660000000001673
+    },
+    {
+      "scenario": "idle-cleanup",
+      "round": 6,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 17.459916999999997,
+      "opsPerSec": 5727404.087888849,
+      "avgNs": 174.59916999999996,
+      "p50us": 0.04199999999343618,
+      "p95us": 0.4170000000129903,
+      "p99us": 1.459000000004096
+    },
+    {
+      "scenario": "high-cardinality",
+      "round": 1,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 1263.518875,
+      "opsPerSec": 79144.04919356667,
+      "avgNs": 12635.18875,
+      "p50us": 11.999999999943611,
+      "p95us": 29.16700000014316,
+      "p99us": 32.24999999974898
+    },
+    {
+      "scenario": "high-cardinality",
+      "round": 1,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 1253.962666,
+      "opsPerSec": 79747.1908146905,
+      "avgNs": 12539.62666,
+      "p50us": 12.083999999958905,
+      "p95us": 31.665999999859196,
+      "p99us": 36.750000000211
+    },
+    {
+      "scenario": "high-cardinality",
+      "round": 1,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 1278.5995409999998,
+      "opsPerSec": 78210.57085769752,
+      "avgNs": 12785.995409999998,
+      "p50us": 12.12500000019645,
+      "p95us": 29.332999999951426,
+      "p99us": 32.33300000010786
+    },
+    {
+      "scenario": "high-cardinality",
+      "round": 2,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 1276.378041,
+      "opsPerSec": 78346.69415156446,
+      "avgNs": 12763.78041,
+      "p50us": 12.874999999894499,
+      "p95us": 30.125000000225555,
+      "p99us": 35.24999999990541
+    },
+    {
+      "scenario": "high-cardinality",
+      "round": 2,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 1270.326042,
+      "opsPerSec": 78719.9480241782,
+      "avgNs": 12703.26042,
+      "p50us": 12.000000000170985,
+      "p95us": 30.459000000064407,
+      "p99us": 33.79099999983737
+    },
+    {
+      "scenario": "high-cardinality",
+      "round": 2,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 1291.224541,
+      "opsPerSec": 77445.86384840094,
+      "avgNs": 12912.24541,
+      "p50us": 12.124999999969077,
+      "p95us": 29.500000000098225,
+      "p99us": 31.541999999717518
+    },
+    {
+      "scenario": "high-cardinality",
+      "round": 3,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 1264.0744160000002,
+      "opsPerSec": 79109.26661773368,
+      "avgNs": 12640.744160000002,
+      "p50us": 12.041000000181157,
+      "p95us": 29.583000000002357,
+      "p99us": 31.582999999955064
+    },
+    {
+      "scenario": "high-cardinality",
+      "round": 3,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 1274.337125,
+      "opsPerSec": 78472.17038426938,
+      "avgNs": 12743.37125,
+      "p50us": 12.124999999969077,
+      "p95us": 29.37500000007276,
+      "p99us": 31.95899999991525
+    },
+    {
+      "scenario": "high-cardinality",
+      "round": 3,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 1269.412,
+      "opsPerSec": 78776.63043992022,
+      "avgNs": 12694.12,
+      "p50us": 12.249999999994543,
+      "p95us": 29.584000000340893,
+      "p99us": 31.95899999991525
+    },
+    {
+      "scenario": "high-cardinality",
+      "round": 4,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 1272.936875,
+      "opsPerSec": 78558.49096994696,
+      "avgNs": 12729.36875,
+      "p50us": 12.124999999969077,
+      "p95us": 29.583999999886146,
+      "p99us": 31.4170000001468
+    },
+    {
+      "scenario": "high-cardinality",
+      "round": 4,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 1271.2900419999999,
+      "opsPerSec": 78660.25587888622,
+      "avgNs": 12712.900419999998,
+      "p50us": 12.249999999994543,
+      "p95us": 30.124999999770807,
+      "p99us": 31.87500000012733
+    },
+    {
+      "scenario": "high-cardinality",
+      "round": 4,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 1268.423042,
+      "opsPerSec": 78838.05062569969,
+      "avgNs": 12684.23042,
+      "p50us": 12.208999999984371,
+      "p95us": 30.16699999989214,
+      "p99us": 31.874999999672582
+    },
+    {
+      "scenario": "high-cardinality",
+      "round": 5,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 1273.0103749999998,
+      "opsPerSec": 78553.955226013,
+      "avgNs": 12730.103749999998,
+      "p50us": 12.208999999984371,
+      "p95us": 30.124999999770807,
+      "p99us": 32.74999999985084
+    },
+    {
+      "scenario": "high-cardinality",
+      "round": 5,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 1264.381,
+      "opsPerSec": 79090.08439702906,
+      "avgNs": 12643.81,
+      "p50us": 12.208999999984371,
+      "p95us": 29.54200000021956,
+      "p99us": 32.41699999989578
+    },
+    {
+      "scenario": "high-cardinality",
+      "round": 5,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 1270.30825,
+      "opsPerSec": 78721.05057965261,
+      "avgNs": 12703.0825,
+      "p50us": 12.165999999979249,
+      "p95us": 29.583999999886146,
+      "p99us": 32.08300000005693
+    },
+    {
+      "scenario": "high-cardinality",
+      "round": 6,
+      "id": "sliding-window-counter",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 1266.387667,
+      "opsPerSec": 78964.76142798696,
+      "avgNs": 12663.87667,
+      "p50us": 12.208999999984371,
+      "p95us": 29.708000000027823,
+      "p99us": 32.458000000133325
+    },
+    {
+      "scenario": "high-cardinality",
+      "round": 6,
+      "id": "token-bucket",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 1277.625959,
+      "opsPerSec": 78270.1692115509,
+      "avgNs": 12776.25959,
+      "p50us": 12.124999999969077,
+      "p95us": 29.708000000027823,
+      "p99us": 32.12500000017826
+    },
+    {
+      "scenario": "high-cardinality",
+      "round": 6,
+      "id": "sliding-window-log",
+      "allowed": 100000,
+      "denied": 0,
+      "totalMs": 1271.232833,
+      "opsPerSec": 78663.79580836392,
+      "avgNs": 12712.32833,
+      "p50us": 12.124999999969077,
+      "p95us": 29.70899999991161,
+      "p99us": 32.41600000001199
+    },
+    {
+      "scenario": "memory",
+      "round": 1,
+      "id": "token-bucket",
+      "heapDeltaBytes": 964176,
+      "bytesPerKey": 192.8352
+    },
+    {
+      "scenario": "memory",
+      "round": 1,
+      "id": "sliding-window-log",
+      "heapDeltaBytes": 6597264,
+      "bytesPerKey": 1319.4528
+    },
+    {
+      "scenario": "memory",
+      "round": 1,
+      "id": "sliding-window-counter",
+      "heapDeltaBytes": 838120,
+      "bytesPerKey": 167.624
+    },
+    {
+      "scenario": "memory",
+      "round": 2,
+      "id": "sliding-window-log",
+      "heapDeltaBytes": 6596432,
+      "bytesPerKey": 1319.2864
+    },
+    {
+      "scenario": "memory",
+      "round": 2,
+      "id": "sliding-window-counter",
+      "heapDeltaBytes": 837160,
+      "bytesPerKey": 167.432
+    },
+    {
+      "scenario": "memory",
+      "round": 2,
+      "id": "token-bucket",
+      "heapDeltaBytes": 963984,
+      "bytesPerKey": 192.7968
+    },
+    {
+      "scenario": "memory",
+      "round": 3,
+      "id": "sliding-window-counter",
+      "heapDeltaBytes": 837992,
+      "bytesPerKey": 167.5984
+    },
+    {
+      "scenario": "memory",
+      "round": 3,
+      "id": "token-bucket",
+      "heapDeltaBytes": 963984,
+      "bytesPerKey": 192.7968
+    },
+    {
+      "scenario": "memory",
+      "round": 3,
+      "id": "sliding-window-log",
+      "heapDeltaBytes": 6597456,
+      "bytesPerKey": 1319.4912
+    },
+    {
+      "scenario": "memory",
+      "round": 4,
+      "id": "token-bucket",
+      "heapDeltaBytes": 964224,
+      "bytesPerKey": 192.8448
+    },
+    {
+      "scenario": "memory",
+      "round": 4,
+      "id": "sliding-window-log",
+      "heapDeltaBytes": 6597344,
+      "bytesPerKey": 1319.4688
+    },
+    {
+      "scenario": "memory",
+      "round": 4,
+      "id": "sliding-window-counter",
+      "heapDeltaBytes": 838024,
+      "bytesPerKey": 167.6048
+    },
+    {
+      "scenario": "memory",
+      "round": 5,
+      "id": "sliding-window-log",
+      "heapDeltaBytes": 6597264,
+      "bytesPerKey": 1319.4528
+    },
+    {
+      "scenario": "memory",
+      "round": 5,
+      "id": "sliding-window-counter",
+      "heapDeltaBytes": 837528,
+      "bytesPerKey": 167.5056
+    },
+    {
+      "scenario": "memory",
+      "round": 5,
+      "id": "token-bucket",
+      "heapDeltaBytes": 963440,
+      "bytesPerKey": 192.688
+    },
+    {
+      "scenario": "memory",
+      "round": 6,
+      "id": "sliding-window-counter",
+      "heapDeltaBytes": 837160,
+      "bytesPerKey": 167.432
+    },
+    {
+      "scenario": "memory",
+      "round": 6,
+      "id": "token-bucket",
+      "heapDeltaBytes": 964224,
+      "bytesPerKey": 192.8448
+    },
+    {
+      "scenario": "memory",
+      "round": 6,
+      "id": "sliding-window-log",
+      "heapDeltaBytes": 6597456,
+      "bytesPerKey": 1319.4912
+    }
+  ],
+  "boundary": [
+    {
+      "algorithm": "Token Bucket",
+      "firstMs": 900,
+      "secondMs": 1000,
+      "first": 5,
+      "second": 0
+    },
+    {
+      "algorithm": "Sliding Window Log",
+      "firstMs": 900,
+      "secondMs": 1000,
+      "first": 5,
+      "second": 0
+    },
+    {
+      "algorithm": "Sliding Window Counter",
+      "firstMs": 900,
+      "secondMs": 1000,
+      "first": 5,
+      "second": 0
+    }
+  ],
+  "accuracy": [
+    {
+      "scenario": "early",
+      "algorithm": "Token Bucket",
+      "second": 5,
+      "extra": 0,
+      "missing": 0
+    },
+    {
+      "scenario": "early",
+      "algorithm": "Sliding Window Log",
+      "second": 5,
+      "extra": 0,
+      "missing": 0
+    },
+    {
+      "scenario": "early",
+      "algorithm": "Sliding Window Counter",
+      "second": 2,
+      "extra": 0,
+      "missing": 3
+    },
+    {
+      "scenario": "late",
+      "algorithm": "Token Bucket",
+      "second": 3,
+      "extra": 3,
+      "missing": 0
+    },
+    {
+      "scenario": "late",
+      "algorithm": "Sliding Window Log",
+      "second": 0,
+      "extra": 0,
+      "missing": 0
+    },
+    {
+      "scenario": "late",
+      "algorithm": "Sliding Window Counter",
+      "second": 2,
+      "extra": 2,
+      "missing": 0
+    }
+  ],
+  "summary": [
+    {
+      "scenario": "cold-start",
+      "id": "token-bucket",
+      "allowed": {
+        "min": 100000,
+        "median": 100000,
+        "max": 100000
+      },
+      "denied": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "min": 15.547958000000001,
+        "median": 16.8070625,
+        "max": 17.645292000000005
+      },
+      "opsPerSec": {
+        "min": 5667234.070141768,
+        "median": 5952517.6317071095,
+        "max": 6431712.768969404
+      },
+      "avgNs": {
+        "min": 155.47958000000003,
+        "median": 168.070625,
+        "max": 176.45292000000003
+      },
+      "p50us": {
+        "min": 0.08300000000360797,
+        "median": 0.08300000000360797,
+        "max": 0.08300000000360797
+      },
+      "p95us": {
+        "min": 0.20900000000523278,
+        "median": 0.24999999999408828,
+        "max": 0.25000000000829914
+      },
+      "p99us": {
+        "min": 0.3340000000022769,
+        "median": 0.37499999999823785,
+        "max": 0.3750000000053433
+      }
+    },
+    {
+      "scenario": "cold-start",
+      "id": "sliding-window-log",
+      "allowed": {
+        "min": 100000,
+        "median": 100000,
+        "max": 100000
+      },
+      "denied": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "min": 14.059375000000003,
+        "median": 14.9435,
+        "max": 15.239583000000003
+      },
+      "opsPerSec": {
+        "min": 6561859.336964796,
+        "median": 6691905.108022326,
+        "max": 7112691.709268725
+      },
+      "avgNs": {
+        "min": 140.59375000000003,
+        "median": 149.435,
+        "max": 152.39583000000005
+      },
+      "p50us": {
+        "min": 0.042000000000541604,
+        "median": 0.04200000000764703,
+        "max": 0.04200000000764703
+      },
+      "p95us": {
+        "min": 0.2500000000011937,
+        "median": 0.2500000000047464,
+        "max": 0.2920000000017353
+      },
+      "p99us": {
+        "min": 0.3340000000022769,
+        "median": 0.37499999999823785,
+        "max": 0.5410000000054538
+      }
+    },
+    {
+      "scenario": "cold-start",
+      "id": "sliding-window-counter",
+      "allowed": {
+        "min": 100000,
+        "median": 100000,
+        "max": 100000
+      },
+      "denied": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "min": 10.021750000000004,
+        "median": 10.438500000000001,
+        "max": 10.811583000000006
+      },
+      "opsPerSec": {
+        "min": 9249339.342814086,
+        "median": 9579971.30179381,
+        "max": 9978297.203582205
+      },
+      "avgNs": {
+        "min": 100.21750000000004,
+        "median": 104.385,
+        "max": 108.11583000000006
+      },
+      "p50us": {
+        "min": 0.042000000000541604,
+        "median": 0.042000000000541604,
+        "max": 0.042000000000541604
+      },
+      "p95us": {
+        "min": 0.12500000000414957,
+        "median": 0.16649999999884812,
+        "max": 0.2080000000006521
+      },
+      "p99us": {
+        "min": 0.29099999999715465,
+        "median": 0.2919999999946299,
+        "max": 0.2919999999946299
+      }
+    },
+    {
+      "scenario": "burst",
+      "id": "token-bucket",
+      "allowed": {
+        "min": 100000,
+        "median": 100000,
+        "max": 100000
+      },
+      "denied": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "min": 32.108375,
+        "median": 32.4521045,
+        "max": 33.602500000000006
+      },
+      "opsPerSec": {
+        "min": 2975969.0499218805,
+        "median": 3081496.629085143,
+        "max": 3114452.226249382
+      },
+      "avgNs": {
+        "min": 321.08375,
+        "median": 324.52104499999996,
+        "max": 336.0250000000001
+      },
+      "p50us": {
+        "min": 0.2909999999900492,
+        "median": 0.2909999999900492,
+        "max": 0.2910000000042601
+      },
+      "p95us": {
+        "min": 0.4590000000064265,
+        "median": 0.47949999999730153,
+        "max": 0.49999999998817657
+      },
+      "p99us": {
+        "min": 0.6249999999994316,
+        "median": 0.7080000000030395,
+        "max": 1.082999999994172
+      }
+    },
+    {
+      "scenario": "burst",
+      "id": "sliding-window-log",
+      "allowed": {
+        "min": 100000,
+        "median": 100000,
+        "max": 100000
+      },
+      "denied": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "min": 27.40658299999999,
+        "median": 28.139250500000003,
+        "max": 28.580917
+      },
+      "opsPerSec": {
+        "min": 3498838.053376664,
+        "median": 3553996.593518369,
+        "max": 3648758.402315241
+      },
+      "avgNs": {
+        "min": 274.0658299999999,
+        "median": 281.392505,
+        "max": 285.80917
+      },
+      "p50us": {
+        "min": 0.24999999999408828,
+        "median": 0.24999999999408828,
+        "max": 0.25000000000829914
+      },
+      "p95us": {
+        "min": 0.41699999999877946,
+        "median": 0.4374999999967599,
+        "max": 0.4579999999947404
+      },
+      "p99us": {
+        "min": 0.5840000000034706,
+        "median": 0.6045000000014511,
+        "max": 0.7910000000066475
+      }
+    },
+    {
+      "scenario": "burst",
+      "id": "sliding-window-counter",
+      "allowed": {
+        "min": 100000,
+        "median": 100000,
+        "max": 100000
+      },
+      "denied": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "min": 27.147124999999996,
+        "median": 27.580937499999997,
+        "max": 29.81425
+      },
+      "opsPerSec": {
+        "min": 3354100.807499769,
+        "median": 3625729.1419538083,
+        "max": 3683631.323758962
+      },
+      "avgNs": {
+        "min": 271.47124999999994,
+        "median": 275.809375,
+        "max": 298.1425
+      },
+      "p50us": {
+        "min": 0.24999999999408828,
+        "median": 0.24999999999408828,
+        "max": 0.2910000000042601
+      },
+      "p95us": {
+        "min": 0.4170000000129903,
+        "median": 0.4579999999947404,
+        "max": 0.8339999999975589
+      },
+      "p99us": {
+        "min": 0.5829999999917845,
+        "median": 0.6249999999994316,
+        "max": 1.2920000000065102
+      }
+    },
+    {
+      "scenario": "saturated",
+      "id": "token-bucket",
+      "allowed": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "denied": {
+        "min": 100000,
+        "median": 100000,
+        "max": 100000
+      },
+      "totalMs": {
+        "min": 31.143166000000008,
+        "median": 31.66987499999999,
+        "max": 34.45925000000001
+      },
+      "opsPerSec": {
+        "min": 2901978.423790418,
+        "median": 3157575.532998861,
+        "max": 3210977.3296651975
+      },
+      "avgNs": {
+        "min": 311.4316600000001,
+        "median": 316.6987499999999,
+        "max": 344.59250000000014
+      },
+      "p50us": {
+        "min": 0.2920000000017353,
+        "median": 0.2920000000017353,
+        "max": 0.3329999999834854
+      },
+      "p95us": {
+        "min": 0.4590000000064265,
+        "median": 0.47949999999730153,
+        "max": 0.5829999999775737
+      },
+      "p99us": {
+        "min": 0.6249999999852207,
+        "median": 0.6460000000174659,
+        "max": 0.7919999999899119
+      }
+    },
+    {
+      "scenario": "saturated",
+      "id": "sliding-window-log",
+      "allowed": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "denied": {
+        "min": 100000,
+        "median": 100000,
+        "max": 100000
+      },
+      "totalMs": {
+        "min": 16.565542000000008,
+        "median": 16.757354,
+        "max": 18.479291000000003
+      },
+      "opsPerSec": {
+        "min": 5411463.0263682725,
+        "median": 5967556.433608482,
+        "max": 6036627.114283369
+      },
+      "avgNs": {
+        "min": 165.65542000000008,
+        "median": 167.57353999999998,
+        "max": 184.79291000000003
+      },
+      "p50us": {
+        "min": 0.16700000000469117,
+        "median": 0.16700000000469117,
+        "max": 0.16700000000469117
+      },
+      "p95us": {
+        "min": 0.2090000000123382,
+        "median": 0.2090000000123382,
+        "max": 0.25000000002251
+      },
+      "p99us": {
+        "min": 0.25000000002251,
+        "median": 0.2909999999900492,
+        "max": 0.3329999999834854
+      }
+    },
+    {
+      "scenario": "saturated",
+      "id": "sliding-window-counter",
+      "allowed": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "denied": {
+        "min": 100000,
+        "median": 100000,
+        "max": 100000
+      },
+      "totalMs": {
+        "min": 16.695542000000003,
+        "median": 16.871020999999992,
+        "max": 18.480000000000004
+      },
+      "opsPerSec": {
+        "min": 5411255.41125541,
+        "median": 5927375.735971755,
+        "max": 5989622.858605009
+      },
+      "avgNs": {
+        "min": 166.95542000000003,
+        "median": 168.7102099999999,
+        "max": 184.80000000000004
+      },
+      "p50us": {
+        "min": 0.16700000000469117,
+        "median": 0.16700000000469117,
+        "max": 0.16700000000469117
+      },
+      "p95us": {
+        "min": 0.2090000000123382,
+        "median": 0.2090000000123382,
+        "max": 0.24999999999408828
+      },
+      "p99us": {
+        "min": 0.25000000002251,
+        "median": 0.25000000002251,
+        "max": 0.2920000000017353
+      }
+    },
+    {
+      "scenario": "steady-state",
+      "id": "token-bucket",
+      "allowed": {
+        "min": 100000,
+        "median": 100000,
+        "max": 100000
+      },
+      "denied": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "min": 13.641459000000005,
+        "median": 13.921874500000001,
+        "max": 14.567042
+      },
+      "opsPerSec": {
+        "min": 6864811.67556186,
+        "median": 7184108.0434807,
+        "max": 7330594.18351072
+      },
+      "avgNs": {
+        "min": 136.41459000000006,
+        "median": 139.218745,
+        "max": 145.67042
+      },
+      "p50us": {
+        "min": 0.08300000000360797,
+        "median": 0.08300000000360797,
+        "max": 0.08300000000360797
+      },
+      "p95us": {
+        "min": 0.29099999999715465,
+        "median": 0.2919999999981826,
+        "max": 0.2920000000017353
+      },
+      "p99us": {
+        "min": 0.41699999999877946,
+        "median": 0.41699999999877946,
+        "max": 0.4580000000018458
+      }
+    },
+    {
+      "scenario": "steady-state",
+      "id": "sliding-window-log",
+      "allowed": {
+        "min": 100000,
+        "median": 100000,
+        "max": 100000
+      },
+      "denied": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "min": 11.543,
+        "median": 12.049854499999999,
+        "max": 12.569249999999997
+      },
+      "opsPerSec": {
+        "min": 7955924.180042567,
+        "median": 8298956.717890583,
+        "max": 8663259.118080223
+      },
+      "avgNs": {
+        "min": 115.43,
+        "median": 120.49854499999998,
+        "max": 125.69249999999997
+      },
+      "p50us": {
+        "min": 0.08300000000360797,
+        "median": 0.08300000000360797,
+        "max": 0.08300000000360797
+      },
+      "p95us": {
+        "min": 0.24999999999408828,
+        "median": 0.25000000000829914,
+        "max": 0.29099999999715465
+      },
+      "p99us": {
+        "min": 0.3340000000022769,
+        "median": 0.37499999999823785,
+        "max": 0.45899999999932106
+      }
+    },
+    {
+      "scenario": "steady-state",
+      "id": "sliding-window-counter",
+      "allowed": {
+        "min": 100000,
+        "median": 100000,
+        "max": 100000
+      },
+      "denied": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "min": 8.980124999999994,
+        "median": 9.191958500000002,
+        "max": 9.354541000000005
+      },
+      "opsPerSec": {
+        "min": 10689995.372300997,
+        "median": 10879091.632648796,
+        "max": 11135702.454030436
+      },
+      "avgNs": {
+        "min": 89.80124999999994,
+        "median": 91.91958500000001,
+        "max": 93.54541000000006
+      },
+      "p50us": {
+        "min": 0.042000000000541604,
+        "median": 0.042000000000541604,
+        "max": 0.042000000000541604
+      },
+      "p95us": {
+        "min": 0.2080000000006521,
+        "median": 0.20849999999938973,
+        "max": 0.24999999999408828
+      },
+      "p99us": {
+        "min": 0.2920000000017353,
+        "median": 0.3339999999951715,
+        "max": 0.37499999999823785
+      }
+    },
+    {
+      "scenario": "partial-expiration",
+      "id": "token-bucket",
+      "allowed": {
+        "min": 100000,
+        "median": 100000,
+        "max": 100000
+      },
+      "denied": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "min": 11.633833000000003,
+        "median": 12.0183955,
+        "max": 12.339416999999997
+      },
+      "opsPerSec": {
+        "min": 8104110.591286446,
+        "median": 8320578.242602592,
+        "max": 8595619.34574787
+      },
+      "avgNs": {
+        "min": 116.33833000000001,
+        "median": 120.183955,
+        "max": 123.39416999999999
+      },
+      "p50us": {
+        "min": 0.08300000000360797,
+        "median": 0.08300000000360797,
+        "max": 0.08300000000360797
+      },
+      "p95us": {
+        "min": 0.12500000000414957,
+        "median": 0.12500000000414957,
+        "max": 0.12500000000414957
+      },
+      "p99us": {
+        "min": 0.16700000000469117,
+        "median": 0.18749999999911893,
+        "max": 0.2080000000006521
+      }
+    },
+    {
+      "scenario": "partial-expiration",
+      "id": "sliding-window-log",
+      "allowed": {
+        "min": 100000,
+        "median": 100000,
+        "max": 100000
+      },
+      "denied": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "min": 10.917125000000006,
+        "median": 11.490749500000003,
+        "max": 11.665
+      },
+      "opsPerSec": {
+        "min": 8572653.236176597,
+        "median": 8702784.99695449,
+        "max": 9159920.766685363
+      },
+      "avgNs": {
+        "min": 109.17125000000006,
+        "median": 114.90749500000003,
+        "max": 116.65
+      },
+      "p50us": {
+        "min": 0.08300000000360797,
+        "median": 0.08300000000360797,
+        "max": 0.08400000000108321
+      },
+      "p95us": {
+        "min": 0.12500000000414957,
+        "median": 0.12500000000414957,
+        "max": 0.12500000000414957
+      },
+      "p99us": {
+        "min": 0.20799999999354668,
+        "median": 0.2080000000006521,
+        "max": 0.20899999999812735
+      }
+    },
+    {
+      "scenario": "partial-expiration",
+      "id": "sliding-window-counter",
+      "allowed": {
+        "min": 99000,
+        "median": 99000,
+        "max": 99000
+      },
+      "denied": {
+        "min": 1000,
+        "median": 1000,
+        "max": 1000
+      },
+      "totalMs": {
+        "min": 8.005833000000003,
+        "median": 8.175812500000003,
+        "max": 8.682834
+      },
+      "opsPerSec": {
+        "min": 11516977.06071543,
+        "median": 12231638.497254381,
+        "max": 12490892.5779491
+      },
+      "avgNs": {
+        "min": 80.05833000000003,
+        "median": 81.75812500000004,
+        "max": 86.82834
+      },
+      "p50us": {
+        "min": 0.042000000000541604,
+        "median": 0.042000000000541604,
+        "max": 0.042000000000541604
+      },
+      "p95us": {
+        "min": 0.08400000000108321,
+        "median": 0.08400000000108321,
+        "max": 0.08400000000108321
+      },
+      "p99us": {
+        "min": 0.16699999999758575,
+        "median": 0.16699999999758575,
+        "max": 0.16699999999758575
+      }
+    },
+    {
+      "scenario": "idle-cleanup",
+      "id": "token-bucket",
+      "allowed": {
+        "min": 100000,
+        "median": 100000,
+        "max": 100000
+      },
+      "denied": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "min": 19.727124999999994,
+        "median": 19.771021,
+        "max": 21.808792000000004
+      },
+      "opsPerSec": {
+        "min": 4585306.6964919465,
+        "median": 5057909.815784471,
+        "max": 5069162.384280529
+      },
+      "avgNs": {
+        "min": 197.27124999999992,
+        "median": 197.71021,
+        "max": 218.08792000000003
+      },
+      "p50us": {
+        "min": 0.08300000000360797,
+        "median": 0.08300000000360797,
+        "max": 0.08300000000360797
+      },
+      "p95us": {
+        "min": 0.45800000000895125,
+        "median": 0.45899999999932106,
+        "max": 0.5000000000023874
+      },
+      "p99us": {
+        "min": 1.5420000000005984,
+        "median": 1.6039999999932775,
+        "max": 1.6669999999976426
+      }
+    },
+    {
+      "scenario": "idle-cleanup",
+      "id": "sliding-window-log",
+      "allowed": {
+        "min": 100000,
+        "median": 100000,
+        "max": 100000
+      },
+      "denied": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "min": 17.459916999999997,
+        "median": 18.3710415,
+        "max": 18.586792000000003
+      },
+      "opsPerSec": {
+        "min": 5380164.58138661,
+        "median": 5443349.524207112,
+        "max": 5727404.087888849
+      },
+      "avgNs": {
+        "min": 174.59916999999996,
+        "median": 183.710415,
+        "max": 185.86792000000003
+      },
+      "p50us": {
+        "min": 0.04199999999343618,
+        "median": 0.04199999999343618,
+        "max": 0.04199999999343618
+      },
+      "p95us": {
+        "min": 0.41699999999877946,
+        "median": 0.4579999999947404,
+        "max": 0.4579999999947404
+      },
+      "p99us": {
+        "min": 1.459000000004096,
+        "median": 1.540999999992465,
+        "max": 1.5420000000005984
+      }
+    },
+    {
+      "scenario": "idle-cleanup",
+      "id": "sliding-window-counter",
+      "allowed": {
+        "min": 100000,
+        "median": 100000,
+        "max": 100000
+      },
+      "denied": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "min": 13.568374999999996,
+        "median": 13.631332999999998,
+        "max": 13.80075
+      },
+      "opsPerSec": {
+        "min": 7245983.008169846,
+        "median": 7336052.7853060905,
+        "max": 7370079.320478689
+      },
+      "avgNs": {
+        "min": 135.68374999999997,
+        "median": 136.31332999999998,
+        "max": 138.0075
+      },
+      "p50us": {
+        "min": 0.04199999999343618,
+        "median": 0.04199999999343618,
+        "max": 0.04199999999343618
+      },
+      "p95us": {
+        "min": 0.4160000000013042,
+        "median": 0.41650000000004184,
+        "max": 0.41699999999877946
+      },
+      "p99us": {
+        "min": 1.3750000000030127,
+        "median": 1.4169999999964489,
+        "max": 1.4579999999995152
+      }
+    },
+    {
+      "scenario": "high-cardinality",
+      "id": "token-bucket",
+      "allowed": {
+        "min": 100000,
+        "median": 100000,
+        "max": 100000
+      },
+      "denied": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "min": 1263.518875,
+        "median": 1273.6370000000002,
+        "max": 1291.224541
+      },
+      "opsPerSec": {
+        "min": 77445.86384840094,
+        "median": 78515.33067710817,
+        "max": 79144.04919356667
+      },
+      "avgNs": {
+        "min": 12635.18875,
+        "median": 12736.369999999999,
+        "max": 12912.24541
+      },
+      "p50us": {
+        "min": 11.999999999943611,
+        "median": 12.124999999969077,
+        "max": 12.165999999979249
+      },
+      "p95us": {
+        "min": 29.16700000014316,
+        "median": 29.541999999992186,
+        "max": 29.708000000027823
+      },
+      "p99us": {
+        "min": 31.4170000001468,
+        "median": 32.02099999998609,
+        "max": 32.24999999974898
+      }
+    },
+    {
+      "scenario": "high-cardinality",
+      "id": "sliding-window-log",
+      "allowed": {
+        "min": 100000,
+        "median": 100000,
+        "max": 100000
+      },
+      "denied": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "min": 1253.962666,
+        "median": 1271.2614374999998,
+        "max": 1276.378041
+      },
+      "opsPerSec": {
+        "min": 78346.69415156446,
+        "median": 78662.02584362507,
+        "max": 79747.1908146905
+      },
+      "avgNs": {
+        "min": 12539.62666,
+        "median": 12712.614375,
+        "max": 12763.78041
+      },
+      "p50us": {
+        "min": 12.083999999958905,
+        "median": 12.229499999989457,
+        "max": 12.874999999894499
+      },
+      "p95us": {
+        "min": 29.584000000340893,
+        "median": 30.124999999770807,
+        "max": 31.665999999859196
+      },
+      "p99us": {
+        "min": 31.87500000012733,
+        "median": 32.58299999993142,
+        "max": 36.750000000211
+      }
+    },
+    {
+      "scenario": "high-cardinality",
+      "id": "sliding-window-counter",
+      "allowed": {
+        "min": 100000,
+        "median": 100000,
+        "max": 100000
+      },
+      "denied": {
+        "min": 0,
+        "median": 0,
+        "max": 0
+      },
+      "totalMs": {
+        "min": 1264.0744160000002,
+        "median": 1267.4053545,
+        "max": 1278.5995409999998
+      },
+      "opsPerSec": {
+        "min": 78210.57085769752,
+        "median": 78901.40602684332,
+        "max": 79109.26661773368
+      },
+      "avgNs": {
+        "min": 12640.744160000002,
+        "median": 12674.053544999999,
+        "max": 12785.995409999998
+      },
+      "p50us": {
+        "min": 12.000000000170985,
+        "median": 12.167000000090411,
+        "max": 12.208999999984371
+      },
+      "p95us": {
+        "min": 29.332999999951426,
+        "median": 29.64550000001509,
+        "max": 30.459000000064407
+      },
+      "p99us": {
+        "min": 31.582999999955064,
+        "median": 32.37500000000182,
+        "max": 33.79099999983737
+      }
+    },
+    {
+      "scenario": "memory",
+      "id": "token-bucket",
+      "heapDeltaBytes": {
+        "min": 963440,
+        "median": 964080,
+        "max": 964224
+      },
+      "bytesPerKey": {
+        "min": 192.688,
+        "median": 192.81599999999997,
+        "max": 192.8448
+      }
+    },
+    {
+      "scenario": "memory",
+      "id": "sliding-window-log",
+      "heapDeltaBytes": {
+        "min": 6596432,
+        "median": 6597304,
+        "max": 6597456
+      },
+      "bytesPerKey": {
+        "min": 1319.2864,
+        "median": 1319.4608,
+        "max": 1319.4912
+      }
+    },
+    {
+      "scenario": "memory",
+      "id": "sliding-window-counter",
+      "heapDeltaBytes": {
+        "min": 837160,
+        "median": 837760,
+        "max": 838120
+      },
+      "bytesPerKey": {
+        "min": 167.432,
+        "median": 167.552,
+        "max": 167.624
+      }
+    }
+  ]
+}
