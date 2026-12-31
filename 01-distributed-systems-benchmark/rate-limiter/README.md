@@ -1,16 +1,9 @@
-# Rate limiter · in progress
+# In-memory rate limiter
 
-> English · this folder has no Portuguese guide yet.
+[Português](README.pt-BR.md) · [Measurements](docs/benchmarks/all.json)
 
-In-memory **token bucket** and **sliding-window log**, a Fastify hook, and unit tests. This is not a playground lab and it is not a Redis + Lua limiter.
+From the repository root, run `npm ci` and `npm run playground` on Node 22.24.0. Open the [playground](http://localhost:3000/#rate-limiter) to compare Token Bucket, Sliding Window Log and Sliding Window Counter. The elevator scenarios use a simulated clock. No database is required.
 
-```bash
-cd 01-distributed-systems-benchmark/rate-limiter
-npm ci
-npm test
-npm run dev
-```
+From this folder run `npm ci`, `npm test`, then `npm run benchmark`. Select a workload with `npm run benchmark -- --scenario=accuracy`. Other groups include throughput, memory and boundary-burst. Results overwrite the matching file in docs/benchmarks. Six rounds use separate processes and rotate algorithm order. Throughput and latency use separate runs of 100,000 decisions after 10,000 warm-up calls. Percentiles are in microseconds. Memory uses 5,000 live keys and 100 calls per key with forced GC.
 
-The demo server listens on port 3000. `/`, `/health`, `/ready`, and `/metrics` share the same limiter.
-
-**Not here yet:** distributed coordination, persistence, p95/p99 measurements, or an article. The root README lists this module as in progress on purpose.
+Stop the playground before running `npm run dev` as both use port 3000. The Fastify demo limits / by IP using the Counter. /health, /ready and /metrics bypass the limiter. Instances do not share state.
