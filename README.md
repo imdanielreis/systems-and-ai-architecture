@@ -2,18 +2,18 @@
 
 > 🇺🇸 English | 🇧🇷 [Leia em Português](./README.pt-BR.md)
 
-Reference implementations, performance benchmarks, and Architecture Decision Records (ADRs) exploring high-throughput distributed systems and production AI engineering.
+Labs, measurements, and Architecture Decision Records (ADRs) for systems that must not lose money or lie about a balance. The concurrency series and the Raft simulator are ready to run. Later folders are sketched, not finished.
 
 ## Repository Structure
 
-| Module                                                                    | Domain                            | Key Patterns & Focus                                                                                                  |
-| :------------------------------------------------------------------------ | :-------------------------------- | :-------------------------------------------------------------------------------------------------------------------- |
-| [`/00-concurrency-and-locks`](./00-concurrency-and-locks/README.md)                 | Database Concurrency & Locks      | Lock Compatibility (`pg_locks`), Intent Locks, Pessimistic (`FOR UPDATE`), Optimistic (`version`), Atomic Updates, Write Skew, SERIALIZABLE (SSI), Deadlocks, Lock Ordering, Retry |
-| [`/01-distributed-systems-benchmark`](./01-distributed-systems-benchmark/README.md) | Distributed Systems & Reliability | [Raft consensus](./01-distributed-systems-benchmark/raft/README.md), leader election, quorum, network partitions, ReadIndex, Distributed Rate Limiting (Redis + Lua), Idempotency, Concurrency Control, Latency Benchmarks (`p95`/`p99`)           |
-| [`/02-event-driven-resilience-poc`](./02-event-driven-resilience-poc)     | Event-Driven & Observability      | Transactional Outbox, Kafka, Circuit Breakers, Dead Letter Queues, OpenTelemetry Tracing                              |
-| [`/03-production-rag-pipeline`](./03-production-rag-pipeline)             | AI Data & Retrieval               | Hybrid Search (Vector + BM25), Cross-Encoder Reranking, Multi-Tenant Isolation, Retrieval Metrics (`Recall@K`, `MRR`) |
-| [`/04-agentic-llmops-guardrails`](./04-agentic-llmops-guardrails)         | Agentic Systems & LLMOps          | Stateful Orchestration, Model Context Protocol (MCP), Automated Evals, Semantic Caching & FinOps                      |
-| [`/05-architecture-rfcs-adrs`](./05-architecture-rfcs-adrs)               | Technical Strategy & Governance   | Architecture Decision Records (ADRs), System Design Trade-offs, Rollout & Migration Strategies                        |
+| Module | Status | Domain | What is here |
+| :----- | :----- | :----- | :----------- |
+| [`/00-concurrency-and-locks`](./00-concurrency-and-locks/README.md) | Ready | Database concurrency & locks | Lock compatibility (`pg_locks`), `FOR UPDATE`, optimistic versioning, atomic updates, write skew, SERIALIZABLE (SSI), deadlocks, lock ordering, retry |
+| [`/01-distributed-systems-benchmark`](./01-distributed-systems-benchmark/README.md) | Ready (Raft) · in progress (rate limiter) | Distributed systems | [Raft](./01-distributed-systems-benchmark/raft/README.md): election, quorum, partitions, ReadIndex. [Rate limiter](./01-distributed-systems-benchmark/rate-limiter/): in-memory token bucket and sliding window with tests — not yet a playground lab, and not Redis + Lua |
+| [`/02-event-driven-resilience-poc`](./02-event-driven-resilience-poc) | In progress | Event-driven & observability | Planned: transactional outbox, Kafka, circuit breakers, DLQ, OpenTelemetry. No lab yet |
+| [`/03-production-rag-pipeline`](./03-production-rag-pipeline) | In progress | AI retrieval | Planned: hybrid search, reranking, multi-tenant isolation, `Recall@K` / `MRR`. No lab yet |
+| [`/04-agentic-llmops-guardrails`](./04-agentic-llmops-guardrails) | In progress | Agentic systems & LLMOps | Planned: stateful orchestration, MCP, evals, semantic cache. No lab yet |
+| [`/05-architecture-rfcs-adrs`](./05-architecture-rfcs-adrs) | Ready (lock series) | Decisions | ADRs for the concurrency labs. New ADRs land with each finished module |
 
 ## Interactive playground
 
@@ -53,5 +53,5 @@ The [playground](./playground/) discovers labs through their `lab.manifest.js` f
 ## Principles
 
 - **Verifiability:** Lab guides explain how to reproduce experiments and compare results with recorded evidence.
-- **Measured Trade-offs:** Architectural choices are backed by latency, throughput, and unit economics (FinOps) data rather than assumptions.
-- **Production Readiness:** Emphasis on failure modes, observability, and security boundaries from day one.
+- **Measured trade-offs:** Ready labs back choices with latency, throughput, retries, and invariant checks — not slogans.
+- **Say what exists:** A folder in this tree is not a finished product. Status in the table above is the source of truth.

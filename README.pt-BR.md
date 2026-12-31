@@ -2,18 +2,18 @@
 
 > 🇺🇸 [Read in English](./README.md) | 🇧🇷 Português
 
-Implementações de referência, benchmarks de performance e _Architecture Decision Records_ (ADRs) explorando sistemas distribuídos de alta vazão e engenharia de IA em produção.
+Laboratórios, medições e _Architecture Decision Records_ (ADRs) para sistemas que não podem perder dinheiro nem mentir o saldo. A série de concorrência e o simulador de Raft estão prontos para rodar. As pastas seguintes estão esboçadas, não terminadas.
 
 ## Estrutura do Repositório
 
-| Módulo                                                                    | Domínio                                           | Padrões & Foco Técnico                                                                                                   |
-| :------------------------------------------------------------------------ | :------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------- |
-| [`/00-concurrency-and-locks`](./00-concurrency-and-locks/README.pt-BR.md)                 | Concorrência & Locks em Banco de Dados            | Compatibilidade de Locks (`pg_locks`), _Intent Locks_, Pessimista (`FOR UPDATE`), Otimista (`version`), _Atomic Updates_, Write Skew, SERIALIZABLE (SSI), Deadlocks, Lock Ordering, Retry |
-| [`/01-distributed-systems-benchmark`](./01-distributed-systems-benchmark/README.pt-BR.md) | Sistemas Distribuídos & Confiabilidade            | [Consenso Raft](./01-distributed-systems-benchmark/raft/README.pt-BR.md), eleição de líder, quórum, partições de rede, ReadIndex, _Rate Limiting_ Distribuído (Redis + Lua), Idempotência, Controle de Concorrência, Benchmarks de Latência (`p95`/`p99`)  |
-| [`/02-event-driven-resilience-poc`](./02-event-driven-resilience-poc)     | Arquitetura Orientada a Eventos & Observabilidade | _Transactional Outbox_, Kafka, _Circuit Breakers_, _Dead Letter Queues_, Tracing com OpenTelemetry                       |
-| [`/03-production-rag-pipeline`](./03-production-rag-pipeline)             | Engenharia de Dados & IA (RAG)                    | Busca Híbrida (Vetorial + BM25), _Cross-Encoder Reranking_, Isolamento Multi-Tenant, Métricas (`Recall@K`, `MRR`)        |
-| [`/04-agentic-llmops-guardrails`](./04-agentic-llmops-guardrails)         | Sistemas Agênticos & LLMOps                       | Orquestração com Estado, _Model Context Protocol_ (MCP), _Evals_ Automatizados, Cache Semântico & FinOps                 |
-| [`/05-architecture-rfcs-adrs`](./05-architecture-rfcs-adrs)               | Estratégia Técnica & Governança                   | _Architecture Decision Records_ (ADRs), Análise de _Trade-offs_, Estratégias de Migração e Rollout                       |
+| Módulo | Status | Domínio | O que tem aqui |
+| :----- | :----- | :------ | :------------- |
+| [`/00-concurrency-and-locks`](./00-concurrency-and-locks/README.pt-BR.md) | Pronto | Concorrência & locks em banco | Compatibilidade de locks (`pg_locks`), `FOR UPDATE`, versão otimista, _atomic update_, write skew, SERIALIZABLE (SSI), deadlocks, ordem dos locks, retry |
+| [`/01-distributed-systems-benchmark`](./01-distributed-systems-benchmark/README.pt-BR.md) | Pronto (Raft) · em construção (rate limiter) | Sistemas distribuídos | [Raft](./01-distributed-systems-benchmark/raft/README.pt-BR.md): eleição, quórum, partições, ReadIndex. [Rate limiter](./01-distributed-systems-benchmark/rate-limiter/): token bucket e sliding window em memória, com testes — ainda sem playground e sem Redis + Lua |
+| [`/02-event-driven-resilience-poc`](./02-event-driven-resilience-poc) | Em construção | Eventos & observabilidade | Planejado: _transactional outbox_, Kafka, _circuit breakers_, DLQ, OpenTelemetry. Ainda sem laboratório |
+| [`/03-production-rag-pipeline`](./03-production-rag-pipeline) | Em construção | Recuperação (RAG) | Planejado: busca híbrida, reranking, isolamento multi-tenant, `Recall@K` / `MRR`. Ainda sem laboratório |
+| [`/04-agentic-llmops-guardrails`](./04-agentic-llmops-guardrails) | Em construção | Sistemas agênticos & LLMOps | Planejado: orquestração com estado, MCP, evals, cache semântico. Ainda sem laboratório |
+| [`/05-architecture-rfcs-adrs`](./05-architecture-rfcs-adrs) | Pronto (série de locks) | Decisões | ADRs dos laboratórios de concorrência. Novos ADRs entram com cada módulo terminado |
 
 ## Playground interativo
 
@@ -53,5 +53,5 @@ O [playground](./playground/) descobre os laboratórios pelos arquivos `lab.mani
 ## Princípios
 
 - **Verificabilidade:** Os roteiros permitem reproduzir os experimentos e comparar resultados com as evidências registradas.
-- **Trade-offs Mensurados:** Decisões arquiteturais são embasadas em dados de latência, vazão e custos unitários (FinOps), nunca em suposições.
-- **Prontidão para Produção:** Foco em modos de falha, observabilidade e fronteiras de segurança desde o primeiro dia.
+- **Trade-offs mensurados:** Os laboratórios prontos embasam escolhas em latência, vazão, retries e invariantes — não em slogan.
+- **Dizer o que existe:** Uma pasta nesta árvore não é um produto pronto. O status da tabela acima é a fonte da verdade.
