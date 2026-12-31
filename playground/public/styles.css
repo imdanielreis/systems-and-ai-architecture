@@ -689,3 +689,13 @@ body {
 .lab-article:focus-visible {
   color: var(--accent-hover);
 }
+
+#rate-matrix { min-width: 0; padding: 20px; }
+#rate-matrix > div { overflow-x: auto; }
+#rate-matrix p { margin: 12px 0; color: var(--text-muted); min-height: 1.5em; }
+#rate-matrix table { width: 100%; white-space: nowrap; }
+#rate-matrix th { padding: 10px; text-align: left; font-size: 13px; }
+#rate-matrix button { width: 100%; padding: 9px; border: 1px solid currentColor; border-radius: 6px; cursor: pointer; font: 600 14px var(--font-mono); }
+#rate-matrix .admit { color: var(--ok); background: var(--ok-bg); }
+#rate-matrix .refuse { color: var(--danger); background: var(--danger-bg); }
+#rate-matrix button:focus-visible { outline: 2px solid var(--accent); }

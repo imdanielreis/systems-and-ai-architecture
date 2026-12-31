@@ -17,6 +17,7 @@ const el = {
   form: document.getElementById("experiment-form"),
   resetBtn: document.getElementById("reset-defaults-btn"),
   runBtn: document.getElementById("run-btn"),
+  runHint: document.getElementById("run-hint"),
   errorBanner: document.getElementById("error-banner"),
   resultsArea: document.getElementById("results-area"),
   verdictCard: document.getElementById("verdict-card"),
@@ -134,6 +135,16 @@ function renderForm(lab) {
 
     el.form.appendChild(wrapper);
   }
+  if (lab.id === "rate-limiter") {
+    const scenario = el.form.elements.namedItem("scenario");
+    scenario.addEventListener("change", () => {
+      el.form.querySelectorAll("input[type=number]").forEach(input => {
+        input.disabled = scenario.value !== "custom";
+        input.closest(".field").classList.toggle("hidden", input.disabled);
+      });
+      el.resultsArea.classList.add("hidden");
+    });
+  }
 }
 
 let unmountLab;
@@ -150,6 +161,10 @@ async function selectLab(labId) {
   el.labPath.textContent = lab.relativePath || "";
   el.labTitle.textContent = lab.title;
   el.labDescription.textContent = lab.description;
+  if (el.runHint) {
+    el.runHint.textContent =
+      lab.runHint || "Dispara conexões reais contra o PostgreSQL";
+  }
   const published = lab.articleUrl && !lab.articlePending;
   document.getElementById("article-pending").classList.toggle("hidden", !lab.articlePending);
   el.labArticle.classList.toggle("hidden", !published);
@@ -224,6 +239,7 @@ function renderResults(result) {
     el.metricsGrid.appendChild(card);
   }
 
+  renderRateMatrix(result.runs);
   // 3. Timeline
   const timeline = result.timeline || [];
   if (timeline.length > 0) {
@@ -279,7 +295,9 @@ el.form.addEventListener("submit", async (e) => {
 
   el.errorBanner.classList.add("hidden");
   el.runBtn.disabled = true;
-  el.runBtn.textContent = "⏳ Executando no PostgreSQL...";
+  el.runBtn.textContent = state.activeLab.runHint
+    ? "⏳ Executando experimento..."
+    : "⏳ Executando no PostgreSQL...";
 
   try {
     const formData = new FormData(el.form);
@@ -349,4 +367,49 @@ function renderLocks(locks) {
   } else {
     el.locksCard.classList.add("hidden");
   }
+}
+
+// A largura das células não representa tempo de processamento.
+function renderRateMatrix(runs) {
+  document.getElementById("rate-matrix")?.remove();
+  if (!runs) return;
+  const panel = document.createElement("section");
+  panel.id = "rate-matrix";
+  panel.className = "card";
+  const title = document.createElement("h3");
+  title.textContent = "Chamadas por crachá";
+  const note = document.createElement("p");
+  note.textContent = "Cada coluna é uma tentativa. Selecione uma decisão para conferir o saldo e a espera.";
+  const scroll = document.createElement("div");
+  const table = document.createElement("table");
+  const head = table.createTHead().insertRow();
+  for (const label of ["Algoritmo", ...runs[0].steps.map((s,i) => "#" + (i+1) + " · " + s.atMs + " ms")]) {
+    const th = document.createElement("th");
+    th.textContent = label;
+    head.append(th);
+  }
+  const detail = document.createElement("p");
+  detail.setAttribute("aria-live","polite");
+  const body = table.createTBody();
+  for (const run of runs) {
+    const row = body.insertRow();
+    const th = document.createElement("th");
+    th.scope = "row";
+    th.textContent = run.name;
+    row.append(th);
+    run.steps.forEach((step,i) => {
+      const button = document.createElement("button");
+      button.textContent = step.allowed ? "200" : "429";
+      button.className = step.allowed ? "admit" : "refuse";
+      button.title = run.name + " · #" + (i+1) + " · " + step.atMs + " ms · saldo " +
+        step.remaining + " · espera " + step.retryAfterMs + " ms";
+      button.setAttribute("aria-label",button.textContent+" · "+button.title);
+      const show = () => { detail.textContent = button.title; };
+      for (const event of ["focus","click","mouseenter"]) button.addEventListener(event,show);
+      row.insertCell().append(button);
+    });
+  }
+  scroll.append(table);
+  panel.append(title,note,scroll,detail);
+  el.timelineCard.before(panel);
 }

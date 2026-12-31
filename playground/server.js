@@ -231,6 +231,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
     res.end("Not Found");
   } catch (err) {
+    if (err.statusCode === 400) return sendJson(res, 400, { error: err.message });
     console.error("[playground] Erro:", err);
     sendJson(res, 500, {
       error:
