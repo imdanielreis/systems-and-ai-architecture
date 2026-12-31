@@ -25,14 +25,8 @@ npm run playground
 
 Abra [Raft no playground](http://localhost:3000/#raft). O simulador roda no navegador, sem PostgreSQL ou Docker. Comece pela [interface](./raft/index.js) e siga até o [motor da simulação](./raft/raft-simulator.js) pra ver o que muda a cada tick.
 
-## Rate limiter · em construção
+## Rate limiter
 
-O código está em [`rate-limiter/`](./rate-limiter/). **Ainda não** entra no playground.
+[Token Bucket, Sliding Window Log e Sliding Window Counter](rate-limiter/README.pt-BR.md) · [Playground](http://localhost:3000/#rate-limiter)
 
-O que já existe:
-
-- [Token bucket](./rate-limiter/infra/token-bucket.js) e [sliding-window log](./rate-limiter/infra/sliding-window-log.js) em memória
-- [Hook](./rate-limiter/infra/http-adapter.js) do Fastify e um [servidor de demonstração](./rate-limiter/server/server.js)
-- Testes (`npm test` nessa pasta)
-
-O que ainda não tem: Redis + Lua, comparação distribuída, números de p95/p99 nem um roteiro de laboratório. Trate essa pasta como rascunho até essas peças existirem.
+A simulação em memória dispensa PostgreSQL. Consulte os testes, os cenários do elevador e as medições de vazão, heap e percentis. A coordenação entre réplicas ainda está fora do laboratório.

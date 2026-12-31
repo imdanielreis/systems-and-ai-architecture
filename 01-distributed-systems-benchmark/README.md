@@ -25,14 +25,8 @@ npm run playground
 
 Open [Raft in the playground](http://localhost:3000/#raft). The simulation runs in your browser without PostgreSQL or Docker. Follow the [interface](./raft/index.js) into the [simulation engine](./raft/raft-simulator.js) to see how each tick changes the replicas.
 
-## Rate limiter · in progress
+## Rate limiter
 
-Code lives in [`rate-limiter/`](./rate-limiter/). It is **not** in the playground yet.
+[Token Bucket, Sliding Window Log and Sliding Window Counter](rate-limiter/README.md) · [Playground](http://localhost:3000/#rate-limiter)
 
-What exists today:
-
-- In-memory [token bucket](./rate-limiter/infra/token-bucket.js) and [sliding-window log](./rate-limiter/infra/sliding-window-log.js)
-- Fastify [request hook](./rate-limiter/infra/http-adapter.js) and a small [demo server](./rate-limiter/server/server.js)
-- Unit tests (`npm test` in that folder)
-
-What is not here yet: Redis + Lua, a distributed comparison, p95/p99 numbers, or a lab guide. Treat this folder as a sketch until those pieces land.
+The in-memory simulation runs without PostgreSQL. The lab includes tests, elevator scenarios and measurements of throughput, heap and latency percentiles. Cross-replica coordination remains out of scope.
